@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import job_list %}
+{% block title %}Open jobs{% endblock %}
+
+{% block main %}
+<div class="top">
+  <h1>Open jobs</h1>
+  <a class="button" href="/new">Add a job</a>
+</div>
+{% if jobs %}
+{{ job_list(jobs) }}
+{% else %}
+<p class="lead">No open jobs. Add one as a draft, and mark it applied once you have sent it.</p>
+{% endif %}
+{% endblock %}

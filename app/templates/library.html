@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "macros.html" import day, field %}
+{% block title %}Resumes{% endblock %}
+
+{% block main %}
+<div class="top">
+  <h1>Resumes</h1>
+  {% if library %}<a class="button" href="#upload">Upload a resume</a>{% endif %}
+</div>
+
+{% if library %}
+<ul class="rows">
+  {% for resume in library %}
+  <li class="resume">
+    <div>
+      <h2>{{ resume.label }}</h2>
+      <p>{{ resume.original_filename }}</p>
+      <p class="hint">{{ resume.size_bytes | file_size }}, uploaded {{ day(resume.uploaded_at) }}</p>
+    </div>
+    <div class="used">
+      {% if resume.applied_jobs %}
+      <p>Sent with:</p>
+      <ul>
+        {% for job in resume.applied_jobs %}
+        <li><a href="/job/{{ job.id }}">{{ job.role }} at {{ job.company }}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>Not sent yet</p>
+      {% endif %}
+    </div>
+    <div class="do">
+      <a href="/resumes/{{ resume.id }}/file">Download<span class="unseen"> {{ resume.label }}</span></a>
+      {% if not resume.applied_jobs %}
+      <details>
+        <summary>Delete<span class="unseen"> {{ resume.label }}</span></summary>
+        <form method="post" action="/library/{{ resume.id }}/delete">
+          {% if resume.drafts %}
+          <p class="hint">{{ resume.drafts | length }} draft{{ "s" if resume.drafts | length != 1 }} will lose this resume.</p>
+          {% endif %}
+          <button class="alarm">Delete for good</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="lead">Upload each version of your resume once, and attach it to as many jobs as you like.</p>
+{% endif %}
+
+<form class="stack upload" id="upload" method="post" action="/library" enctype="multipart/form-data" novalidate>
+  <h2>Upload a resume</h2>
+  {{ field("label", "Name", form, errors, hint="For example: QA, two pages", maxlength=100, autocomplete="off") }}
+  {{ field("file", "File", form, errors, hint="A PDF or DOCX file of up to 5 MB.", type="file", accept=".pdf,.docx") }}
+  <button>Upload</button>
+</form>
+{% endblock %}

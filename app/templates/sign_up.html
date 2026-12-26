@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import field %}
+{% block title %}Sign up{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block main %}
+<h1>Sign up</h1>
+<p class="lead">Keep a private receipt of every job you apply to: the link, the resume you sent, and the day.</p>
+<form class="stack" method="post" action="/signup" novalidate>
+  {{ field("email", "Email", form, errors, type="email", autocomplete="username", focus=not errors) }}
+  {{ field("password", "Password", form, errors, hint="8 to 128 characters.", type="password", autocomplete="new-password") }}
+  <button>Sign up</button>
+</form>
+<p>Already have an account? <a href="/login">Sign in</a></p>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import apply_link, day, note_field, stamp %}
+{% block title %}{{ job.role }} at {{ job.company }}{% endblock %}
+
+{% block main %}
+<h1>{{ job.role }} at {{ job.company }}</h1>
+
+<div class="job-page">
+  <section class="sealed" aria-labelledby="sent">
+    <div>
+      {{ stamp(job) }}
+      <h2 id="sent">What you sent</h2>
+      <dl>
+        <dt>Company</dt>
+        <dd>{{ job.company }}</dd>
+        <dt>Role</dt>
+        <dd>{{ job.role }}</dd>
+        <dt>Apply link</dt>
+        <dd>{{ apply_link(job, job.apply_url) }}</dd>
+        <dt>Resume</dt>
+        <dd>{{ job.resume_label }}<br><a href="/resumes/{{ job.resume_id }}/file">Download {{ job.resume.original_filename }}</a></dd>
+      </dl>
+      <p class="hint">Locked. This stays exactly as you sent it.</p>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="stack" aria-labelledby="status">
+      <h2 id="status">Status: {{ job.status | capitalize }}</h2>
+      <ol class="events">
+        {% for event in events %}
+        <li>{{ day(event.created_at) }} {{ event.to_status | capitalize }}</li>
+        {% endfor %}
+      </ol>
+      {% if next_statuses %}
+      <form class="actions" method="post" action="/job/{{ job.id }}/status">
+        {% for status in next_statuses %}
+        <button class="second" name="status" value="{{ status }}">{{ {"replied": "They replied", "rejected": "They rejected it", "closed": "Close it"}[status] }}</button>
+        {% endfor %}
+        <p class="hint">A status only moves forward.{% if job.status == "applied" %} A reply can still turn into a rejection.{% endif %} Rejected and closed jobs move to History.</p>
+      </form>
+      {% else %}
+      <p class="hint">This was the last step. The job stays in your history.</p>
+      {% endif %}
+    </section>
+
+    <form class="stack" method="post" action="/job/{{ job.id }}">
+      {{ note_field(note, errors) }}
+      <button class="second">Save note</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

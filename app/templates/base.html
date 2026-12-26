@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} | Application Tracker</title>
+    <link rel="icon" href="{{ static_url('icon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ static_url('style.css') }}">
+    <script src="{{ static_url('page.js') }}" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="/open">Application Tracker</a>
+      {% block nav %}
+      <nav>
+        {% for path, name in [("/open", "Open jobs"), ("/history", "History"), ("/library", "Resumes")] %}
+        <a href="{{ path }}"{% if request.url.path == path %} aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+      </nav>
+      <form method="post" action="/logout"><button class="plain">Sign out</button></form>
+      {% endblock %}
+    </header>
+    <main>
+      {% if notice %}
+      <p class="notice" role="status">{{ notice }}</p>
+      {% endif %}
+      {% block main %}{% endblock %}
+    </main>
+  </body>
+</html>

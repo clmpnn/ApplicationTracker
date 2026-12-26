@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, help, help_attributes, note_field %}
+{% block title %}{{ "Edit draft" if job else "Add a job" }}{% endblock %}
+
+{% set link_hint = "The page where you apply. You can add it later." %}
+{% set resume_hint = "" if library else "Your library is empty. Save this draft, then upload a file under Resumes." %}
+
+{% block main %}
+<h1>{{ "Edit draft" if job else "Add a job" }}</h1>
+<form class="job-page" method="post" action="{{ '/job/%d' % job.id if job else '/new' }}" novalidate data-draft>
+  <div class="stack">
+    {{ field("company", "Company", form, errors, maxlength=200, autocomplete="off", focus=not job and not errors) }}
+    {{ field("role", "Role", form, errors, maxlength=200, autocomplete="off") }}
+    <div class="field">
+      <label for="apply_url">Apply link</label>
+      <input id="apply_url" name="apply_url" type="url" inputmode="url" value="{{ form.get('apply_url', '') }}" autocomplete="off" placeholder="https://"{{ help_attributes("apply_url", errors, link_hint) }}>
+      {% if same_link %}
+      <p class="error" id="apply_url-help">already saved: <a href="/job/{{ same_link.id }}">{{ same_link.role }} at {{ same_link.company }}</a></p>
+      {% else %}
+      {{ help("apply_url", errors, link_hint) }}
+      {% endif %}
+    </div>
+    <div class="field">
+      <label for="resume_id">Resume</label>
+      {% set chosen = form.get("resume_id", "") | string %}
+      <select id="resume_id" name="resume_id"{{ help_attributes("resume_id", errors, resume_hint) }}>
+        <option value="">None yet</option>
+        {% for resume in library %}
+        <option value="{{ resume.id }}"{% if chosen == resume.id | string %} selected{% endif %}>{{ resume.label }} ({{ resume.original_filename }})</option>
+        {% endfor %}
+      </select>
+      {{ help("resume_id", errors, resume_hint) }}
+    </div>
+    {{ note_field(form.get("note", ""), errors) }}
+  </div>
+  <section class="stack" aria-labelledby="status">
+    <h2 id="status">Status: Draft</h2>
+    <p id="apply-help">You can change everything until you mark it applied. That needs the link and a resume, and then locks the company, role, link and resume for good.</p>
+    {# "Save draft" comes first, because Enter presses the first button of a form.
+       Marking a job applied cannot be undone. #}
+    <div class="actions">
+      <button class="second">Save draft</button>
+      <button name="apply" value="yes" aria-describedby="apply-help"{% if not (form.get("apply_url") and form.get("resume_id")) %} disabled{% endif %}>Mark applied</button>
+    </div>
+  </section>
+</form>
+{% endblock %}

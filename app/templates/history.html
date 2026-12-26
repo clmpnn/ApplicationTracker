@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import job_list %}
+{% block title %}History{% endblock %}
+
+{% block main %}
+<h1>History</h1>
+{% if jobs %}
+{{ job_list(jobs) }}
+{% else %}
+<p class="lead">Nothing here yet. Rejected and closed jobs move here and stay.</p>
+{% endif %}
+{% endblock %}

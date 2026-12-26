@@ -1,0 +1,75 @@
+{# A day in UTC. page.js shows the day it was where the reader is. #}
+{% macro day(value) -%}
+  <time datetime="{{ value | utc_iso }}">{{ value | utc_day }}</time>
+{%- endmacro %}
+
+
+{# The stamp that every applied job gets on the day it was sent. #}
+{% macro stamp(job) %}
+{% if job.applied_at %}
+<p class="stamp"><span>Sent</span> {{ day(job.applied_at) }}</p>
+{% else %}
+<p class="stamp blank">Not sent</p>
+{% endif %}
+{% endmacro %}
+
+
+{# The company, linked to where the application was made. #}
+{% macro apply_link(job, text) -%}
+  <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">{{ text }}<span class="unseen"> (apply page, opens in a new tab)</span></a>
+{%- endmacro %}
+
+
+{% macro job_list(jobs) %}
+<ul class="rows">
+  {% for job in jobs %}
+  <li class="job {{ job.status }}">
+    {{ stamp(job) }}
+    <div>
+      <h2>{{ apply_link(job, job.company) if job.apply_url else job.company }}</h2>
+      <p>{{ job.role }}</p>
+    </div>
+    <p class="status">{{ job.status | capitalize }}</p>
+    <p class="file">{{ job.resume_label or "No resume yet" }}</p>
+    <a class="go" href="/job/{{ job.id }}">{{ "Edit" if job.status == "draft" else "View" }}<span class="unseen"> {{ job.role }} at {{ job.company }}</span></a>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+
+{# The end of a field: its error or its hint, tied to the input by its id. #}
+{% macro help(name, errors, hint="") %}
+{% if name in errors %}
+<p class="error" id="{{ name }}-help">{{ errors[name] }}</p>
+{% elif hint %}
+<p class="hint" id="{{ name }}-help">{{ hint }}</p>
+{% endif %}
+{% endmacro %}
+
+
+{% macro help_attributes(name, errors, hint="") -%}
+{% if name in errors %} aria-invalid="true"{% if errors | first == name %} autofocus{% endif %}{% endif %}
+{%- if name in errors or hint %} aria-describedby="{{ name }}-help"{% endif %}
+{%- endmacro %}
+
+
+{# A labelled input. Extra keyword arguments become attributes of the input. #}
+{% macro field(name, label, form, errors, hint="", focus=false, type="text") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+    {%- if type not in ("password", "file") %} value="{{ form.get(name, '') }}"{% endif %}
+    {{- kwargs | xmlattr }}{{ help_attributes(name, errors, hint) }}{% if focus %} autofocus{% endif %}>
+  {{ help(name, errors, hint) }}
+</div>
+{% endmacro %}
+
+
+{% macro note_field(value, errors) %}
+<div class="field">
+  <label for="note">Note</label>
+  <textarea id="note" name="note" rows="4" maxlength="10000"{{ help_attributes("note", errors) }}>{{ "\n" ~ value }}</textarea>
+  {{ help("note", errors) }}
+</div>
+{% endmacro %}

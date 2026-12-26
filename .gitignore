@@ -1,0 +1,10 @@
+# Private: your settings, your resumes, your login
+.env
+storage/
+cookies*.txt
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
