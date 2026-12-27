@@ -16,7 +16,8 @@ A file has to pass three checks:
 | Its first bytes are | `%PDF` | `PK` |
 | Its size is | up to 5 MB | up to 5 MB |
 
-5 MB is 5,242,880 bytes. Capital letters in the ending are fine.
+5 MB is 5,242,880 bytes. [On Vercel](deploy.md#what-is-different-from-your-own-machine),
+the limit is 4 MB. Capital letters in the ending are fine.
 
 Any other file gets a 400 that says what is wrong with it:
 
@@ -55,14 +56,17 @@ shows a file. It stores the bytes and gives the same bytes back.
 In the storage folder of the app, below the id of the user, under a random name:
 
 ```text
-storage/1/a1702c0a-2e8b-41d1-95fa-fa20ed871398.pdf
+storage/1/4d161c46-189f-4088-84ac-ab37a2474e30.pdf
 ```
 
 The setting `STORAGE_DIR` says where that folder is. The name of the file you uploaded
 is only saved in the database. It never becomes part of the path, so a name such as
-`../../app/main.py` leads nowhere.
+`../../app/main.py` leads nowhere. A backup needs both the database and the storage folder.
 
-A backup needs both the database and the storage folder.
+Some hosts have no disk that lasts. There, the files are kept in the database, next to
+their rows. The app chooses this by itself when it has no disk to write to, as on Vercel.
+`STORAGE=database` chooses it anywhere else. A file stays where it was put when the setting
+changes later, and the app still finds it.
 
 ## Downloads
 

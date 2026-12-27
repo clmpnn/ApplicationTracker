@@ -62,7 +62,7 @@ good](resumes.md#deleting-a-resume).
 - **"Only .pdf and .docx files are accepted."** This includes the older `.doc`. Open it in
   Word and save it as `.docx` or as PDF.
 - **"The file is larger than 5 MB."** Large pictures are the usual reason. Make them
-  smaller, or export the PDF again in a smaller size.
+  smaller, or export the PDF again in a smaller size. On Vercel, the limit is 4 MB.
 
 ## "This file is missing from the storage folder of the app"
 
@@ -92,26 +92,14 @@ again with the new version, for example `python3.13 -m venv .venv`.
 Windows blocks the script that activates the virtual environment. Use the Command Prompt
 instead of PowerShell, where `.venv\Scripts\activate` works.
 
-## The app or Alembic stops with "Field required"
+## "DATABASE_URL is missing"
 
-```text
-2 validation errors for Settings
-database_url
-  Field required
-secret_key
-  Field required
-```
+On your own machine, the settings file is missing. Run `cp .env.example .env` in the
+project folder.
 
-The settings file is missing. Run `cp .env.example .env` in the project folder.
-
-## "SECRET_KEY is still the example value"
-
-The key in `.env.example` is public, so the app only accepts it with a database on your
-own machine. Make your own key and put it in `SECRET_KEY`:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
+On Vercel, the build stops with this message if the address of the database was left out.
+Go to **Settings > Environment Variables**, add `DATABASE_URL` as [the
+guide](deploy.md#2-create-the-site) says, and redeploy.
 
 ## "Connection refused" from PostgreSQL
 
@@ -130,7 +118,22 @@ The tests follow `DATABASE_URL`, so they need no change.
 
 The reason is in the terminal where the app runs, near the end:
 
-- **`relation "users" does not exist`**: the tables have not been created. Run
-  `alembic upgrade head`.
+- **`relation "users" does not exist`**, or a column that does not exist: the tables have
+  not been created, or they are from an older version. Run `alembic upgrade head`.
 - **`Connection refused`**: PostgreSQL is not running. See
   [above](#connection-refused-from-postgresql).
+
+On Vercel, open **Logs** in the project instead of the terminal.
+
+## The live site is slow
+
+If only the first page is slow, the database was asleep. Neon wakes it with the first
+visit.
+
+If every page is slow, the app and the database are probably in different parts of the
+world. [Put both in the same region](deploy.md#if-you-are-far-from-the-us).
+
+## Everybody was signed out of the live site
+
+The address of the database was changed. Unless you set a `SECRET_KEY`, the app makes the
+key for the login cookies from that address. Sign in again. Nothing is lost.

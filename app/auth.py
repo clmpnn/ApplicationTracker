@@ -10,6 +10,7 @@ from fastapi import Depends, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import READING, Db, conflict_if_refused
 from app.errors import Forbidden, NotSignedIn
 from app.models import UNIQUE_EMAIL, User
@@ -21,8 +22,12 @@ hasher = PasswordHasher()  # Argon2id with the library's recommended settings
 # equally long and the answer does not reveal which emails have an account.
 UNKNOWN_USER_HASH = hasher.hash(secrets.token_hex())
 
+SIGN_UP_IS_CLOSED = "This site takes no new accounts."
+
 
 def create_user(db: Session, data: SignUp) -> User:
+    if settings.sign_up == "closed":
+        raise Forbidden(SIGN_UP_IS_CLOSED)
     user = User(email=data.email, password_hash=hasher.hash(data.password))
     db.add(user)
     with conflict_if_refused(

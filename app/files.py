@@ -1,4 +1,4 @@
-"""Resume files: which ones are accepted, where they are kept, how they leave.
+"""Resume files: which ones are accepted, how they are named, and the storage folder.
 
 The app never opens a resume to read it. It looks at the ending of the name, the
 first bytes and the size, and nothing else.
@@ -7,15 +7,17 @@ first bytes and the size, and nothing else.
 import logging
 import re
 import uuid
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import NamedTuple
+from urllib.parse import quote
 
 from app.config import settings
 from app.errors import BadInput, FileMissing
 
-MAX_BYTES = 5 * 1024 * 1024  # a safety limit for one file, not for how many there are
+# A safety limit for one file, not for how many there are.
+MAX_BYTES = settings.max_file_mb * 1024 * 1024
 
-TOO_LARGE = "The file is larger than 5 MB."
+TOO_LARGE = f"The file is larger than {settings.max_file_mb} MB."
 
 log = logging.getLogger(__name__)
 
@@ -80,13 +82,13 @@ def write(storage_path: str, content: bytes) -> None:
         file.write(content)
 
 
-def locate(storage_path: str) -> Path:
+def read(storage_path: str) -> bytes:
     """Return a stored file, and never anything outside the storage folder."""
     path = (settings.storage_dir / storage_path).resolve()
     if not path.is_relative_to(settings.storage_dir) or not path.is_file():
         log.error("No resume file at %r in %s", storage_path, settings.storage_dir)
         raise FileMissing("This file is missing from the storage folder of the app.")
-    return path
+    return path.read_bytes()
 
 
 def remove(storage_path: str) -> None:
@@ -101,3 +103,11 @@ def download_name(original_filename: str, storage_path: str) -> str:
     """Return the name to save a download under, with the ending of its real type."""
     stem = PurePosixPath(clean_filename(original_filename)).stem
     return stem + PurePosixPath(storage_path).suffix
+
+
+def attachment(filename: str) -> str:
+    """Return the header that makes a browser save a file, and never open it."""
+    quoted = quote(filename)
+    if quoted == filename:
+        return f'attachment; filename="{filename}"'
+    return f"attachment; filename*=utf-8''{quoted}"

@@ -15,8 +15,14 @@ from app.errors import Conflict
 
 READING = ("GET", "HEAD")  # the kinds of requests that never change anything
 
-# pre_ping replaces connections that a hosted database closed while idle.
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+engine = create_engine(
+    settings.database_url,
+    # Replaces connections that a hosted database closed while idle.
+    pool_pre_ping=True,
+    # Hosted databases often sit behind a pooler such as PgBouncer. It can hand every
+    # transaction to another connection, which would not know a prepared statement.
+    connect_args={"prepare_threshold": None},
+)
 
 # Without autoflush nothing is written before commit(). A change that is refused
 # halfway therefore never reaches the database.

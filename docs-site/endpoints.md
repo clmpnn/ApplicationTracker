@@ -4,7 +4,7 @@
 
 | Route | What it does | Login | Success | Can refuse with |
 | --- | --- | --- | --- | --- |
-| [`POST /auth/signup`](#post-authsignup) | Create an account and sign in | No | 201 | 400, 409 |
+| [`POST /auth/signup`](#post-authsignup) | Create an account and sign in | No | 201 | 400, 403, 409 |
 | [`POST /auth/login`](#post-authlogin) | Sign in | No | 200 | 400, 401 |
 | [`POST /auth/logout`](#post-authlogout) | Sign out | Yes | 204 | 401 |
 | [`POST /resumes`](#post-resumes) | Add a file to your library | Yes | 201 | 400, 401 |
@@ -55,7 +55,8 @@ set-cookie: tracker_login=eyJ1c2VyX2lk...; path=/; Max-Age=1209600; httponly; sa
 }
 ```
 
-Answers 409 if the email already has an account.
+Answers 409 if the email already has an account, and 403 if the site [takes no new
+accounts](deploy.md#3-close-sign-up-optional).
 
 ## POST /auth/login
 
@@ -101,7 +102,7 @@ Adds a file to your library. Send it as a form, not as JSON.
 | Field | Required | Accepts |
 | --- | --- | --- |
 | `label` | Yes | The name of the resume in your library, up to 100 characters |
-| `file` | Yes | A `.pdf` or `.docx` file of up to 5 MB |
+| `file` | Yes | A `.pdf` or `.docx` file of up to 5 MB, or 4 MB on Vercel |
 
 ```bash
 curl -i -b cookies.txt -X POST http://localhost:8000/resumes \
@@ -118,7 +119,7 @@ HTTP/1.1 201 Created
   "original_filename": "resume.pdf",
   "content_type": "application/pdf",
   "size_bytes": 5835,
-  "uploaded_at": "2026-12-26T19:35:42.284048Z",
+  "uploaded_at": "2026-12-26T20:16:08.466434Z",
   "applied_jobs": []
 }
 ```
@@ -144,7 +145,7 @@ HTTP/1.1 200 OK
     "original_filename": "software.docx",
     "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "size_bytes": 36425,
-    "uploaded_at": "2026-12-26T19:35:42.318069Z",
+    "uploaded_at": "2026-12-26T20:16:08.506463Z",
     "applied_jobs": []
   },
   {
@@ -153,7 +154,7 @@ HTTP/1.1 200 OK
     "original_filename": "resume.pdf",
     "content_type": "application/pdf",
     "size_bytes": 5835,
-    "uploaded_at": "2026-12-26T19:35:42.284048Z",
+    "uploaded_at": "2026-12-26T20:16:08.466434Z",
     "applied_jobs": [
       {
         "id": 1,
@@ -177,12 +178,12 @@ curl -i -b cookies.txt http://localhost:8000/resumes/1/file
 
 ```http
 HTTP/1.1 200 OK
+content-disposition: attachment; filename="resume.pdf"
 x-content-type-options: nosniff
 content-security-policy: default-src 'none'; sandbox
 cache-control: no-store
-content-type: application/pdf
-content-disposition: attachment; filename="resume.pdf"
 content-length: 5835
+content-type: application/pdf
 
 (the 5,835 bytes of the file)
 ```
@@ -233,7 +234,7 @@ HTTP/1.1 201 Created
   "status": "draft",
   "note": "",
   "applied_at": null,
-  "created_at": "2026-12-26T19:35:42.334794Z"
+  "created_at": "2026-12-26T20:16:08.525300Z"
 }
 ```
 
@@ -267,7 +268,7 @@ HTTP/1.1 200 OK
   "status": "draft",
   "note": "",
   "applied_at": null,
-  "created_at": "2026-12-26T19:35:42.334794Z"
+  "created_at": "2026-12-26T20:16:08.525300Z"
 }
 ```
 
@@ -297,8 +298,8 @@ HTTP/1.1 200 OK
   "resume_label": "QA, one page",
   "status": "applied",
   "note": "",
-  "applied_at": "2026-12-26T19:35:42.421394Z",
-  "created_at": "2026-12-26T19:35:42.334794Z"
+  "applied_at": "2026-12-26T20:16:08.649066Z",
+  "created_at": "2026-12-26T20:16:08.525300Z"
 }
 ```
 
@@ -326,8 +327,8 @@ HTTP/1.1 200 OK
     "resume_label": "QA, one page",
     "status": "applied",
     "note": "Recruiter: Sam Ortiz.",
-    "applied_at": "2026-12-26T19:35:42.421394Z",
-    "created_at": "2026-12-26T19:35:42.334794Z"
+    "applied_at": "2026-12-26T20:16:08.649066Z",
+    "created_at": "2026-12-26T20:16:08.525300Z"
   }
 ]
 ```
@@ -353,8 +354,8 @@ HTTP/1.1 200 OK
     "resume_label": "QA, one page",
     "status": "rejected",
     "note": "Recruiter: Sam Ortiz.",
-    "applied_at": "2026-12-26T19:35:42.421394Z",
-    "created_at": "2026-12-26T19:35:42.334794Z"
+    "applied_at": "2026-12-26T20:16:08.649066Z",
+    "created_at": "2026-12-26T20:16:08.525300Z"
   }
 ]
 ```

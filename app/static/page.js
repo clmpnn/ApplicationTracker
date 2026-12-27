@@ -22,13 +22,14 @@ if (draft) {
 const upload = document.querySelector(".upload");
 if (upload) {
   const { file } = upload.elements;
+  const { maxMb } = upload.dataset;
   file.addEventListener("change", () => {
     const [chosen] = file.files;
     let problem = "";
     if (chosen && !/\.(pdf|docx)$/i.test(chosen.name)) problem = "Only .pdf and .docx files are accepted.";
-    else if (chosen?.size > 5 * 1024 * 1024) problem = "The file is larger than 5 MB.";
+    else if (chosen?.size > maxMb * 1024 * 1024) problem = `The file is larger than ${maxMb} MB.`;
     const help = document.getElementById("file-help");
-    help.textContent = problem || "A PDF or DOCX file of up to 5 MB.";
+    help.textContent = problem || `A PDF or DOCX file of up to ${maxMb} MB.`;
     help.className = problem ? "error" : "hint";
     file.toggleAttribute("aria-invalid", Boolean(problem));
     upload.querySelector("button").disabled = Boolean(problem);

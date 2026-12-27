@@ -11,5 +11,7 @@
   {{ field("password", "Password", form, errors, type="password", autocomplete="current-password") }}
   <button>Sign in</button>
 </form>
+{% if can_sign_up %}
 <p>No account yet? <a href="/signup">Sign up</a></p>
+{% endif %}
 {% endblock %}

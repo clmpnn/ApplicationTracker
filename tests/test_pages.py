@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.config import settings
 from tests.conftest import PASSWORD
 from tests.helpers import (
     DOCX,
@@ -39,6 +40,21 @@ def test_sign_up_and_sign_in_through_the_pages(visitor):
 
     assert visitor.post("/logout").headers["location"] == "/login"
     assert visitor.post("/login", data=account).headers["location"] == "/open"
+
+
+def test_a_site_that_takes_no_new_accounts_says_so(visitor, monkeypatch):
+    assert see(visitor, "/login").all("a", href="/signup")
+    monkeypatch.setattr(settings, "sign_up", "closed")
+    account = {"email": "user@example.com", "password": PASSWORD}
+
+    for method in ("GET", "POST"):
+        answer = visitor.request(method, "/signup", data=account)
+        assert answer.headers["location"] == "/login"
+        page = see(visitor, "/login")
+        assert "This site takes no new accounts." in page.text
+        assert not page.all("a", href="/signup")
+
+    assert visitor.post("/login", data=account).status_code == 401
 
 
 def test_a_failed_sign_in_keeps_the_email_but_not_the_password(user, visitor):

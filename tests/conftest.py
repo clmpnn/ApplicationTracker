@@ -27,11 +27,17 @@ app_database = make_url(
 )
 test_database = app_database.set(database=f"{app_database.database}_test")
 
-# The app reads its settings when it is imported, so these lines come first.
-os.environ["DATABASE_URL"] = test_database.render_as_string(hide_password=False)
-os.environ["SECRET_KEY"] = "a key that is only ever used in the tests"
-os.environ["COOKIE_SECURE"] = "false"
-os.environ["STORAGE_DIR"] = tempfile.mkdtemp(prefix="tracker-test-")
+# The app reads its settings when it is imported, so these lines come first. They also
+# win over a .env file, whatever is in it.
+os.environ |= {
+    "DATABASE_URL": test_database.render_as_string(hide_password=False),
+    "SECRET_KEY": "a key that is only ever used in the tests",
+    "COOKIE_SECURE": "false",
+    "SIGN_UP": "open",
+    "STORAGE": "disk",
+    "STORAGE_DIR": tempfile.mkdtemp(prefix="tracker-test-"),
+    "VERCEL": "false",
+}
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -89,6 +95,13 @@ def db() -> Iterator[Session]:
     """A direct line to the database that goes around the app."""
     with SessionLocal() as session:
         yield session
+
+
+@pytest.fixture(params=["disk", "database"])
+def storage(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Where the app puts files. A test with this runs once for each place."""
+    monkeypatch.setattr(settings, "storage", request.param)
+    return request.param
 
 
 @pytest.fixture

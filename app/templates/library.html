@@ -50,10 +50,10 @@
 <p class="lead">Upload each version of your resume once, and attach it to as many jobs as you like.</p>
 {% endif %}
 
-<form class="stack upload" id="upload" method="post" action="/library" enctype="multipart/form-data" novalidate>
+<form class="stack upload" id="upload" method="post" action="/library" enctype="multipart/form-data" novalidate data-max-mb="{{ max_file_mb }}">
   <h2>Upload a resume</h2>
   {{ field("label", "Name", form, errors, hint="For example: QA, two pages", maxlength=100, autocomplete="off") }}
-  {{ field("file", "File", form, errors, hint="A PDF or DOCX file of up to 5 MB.", type="file", accept=".pdf,.docx") }}
+  {{ field("file", "File", form, errors, hint="A PDF or DOCX file of up to %d MB." % max_file_mb, type="file", accept=".pdf,.docx") }}
   <button>Upload</button>
 </form>
 {% endblock %}

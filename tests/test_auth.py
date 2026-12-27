@@ -4,11 +4,10 @@ from base64 import b64decode, b64encode
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 from sqlalchemy import text
 
 from app import auth
-from app.config import EXAMPLE_SECRET_KEY, Settings
+from app.config import settings
 from app.main import app
 from app.models import User
 from tests.conftest import PASSWORD
@@ -165,9 +164,16 @@ def test_the_app_itself_can(user, headers):
     assert response.status_code == 201
 
 
-def test_the_example_key_only_works_with_a_local_database():
-    remote = "postgresql://tracker:tracker@db.example.com/tracker"
+def test_sign_up_can_be_closed(user, visitor, monkeypatch):
+    monkeypatch.setattr(settings, "sign_up", "closed")
+    account = {"email": "new@example.com", "password": PASSWORD}
 
-    with pytest.raises(ValidationError, match="still the example value"):
-        Settings(database_url=remote, secret_key=EXAMPLE_SECRET_KEY)
-    Settings(database_url=remote, secret_key="a real key that is long enough to use")
+    refused = visitor.post("/auth/signup", json=account)
+
+    assert refused.status_code == 403
+    assert refused.json() == {"detail": "This site takes no new accounts."}
+    assert visitor.post("/auth/login", json=account).status_code == 401
+    # Everyone who has an account keeps it.
+    account["email"] = "user@example.com"
+    assert visitor.post("/auth/login", json=account).status_code == 200
+    assert user.get("/jobs").status_code == 200

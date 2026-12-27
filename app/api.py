@@ -3,8 +3,7 @@
 from collections.abc import Sequence
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Form, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Form, Request, Response, UploadFile
 
 from app import auth, files, jobs, resumes
 from app.auth import CurrentUser
@@ -64,7 +63,7 @@ def log_out(request: Request, user: CurrentUser) -> None:
 def upload_resume(
     label: Annotated[ResumeLabel, Form()], file: UploadFile, user: CurrentUser, db: Db
 ) -> Resume:
-    """Add a PDF or DOCX file of up to 5 MB to your library."""
+    """Add a PDF or DOCX file to your library."""
     return resumes.add_resume(db, user, label, file)
 
 
@@ -76,17 +75,18 @@ def list_resumes(user: CurrentUser, db: Db) -> Sequence[Resume]:
 
 @router.get(
     "/resumes/{resume_id}/file",
-    response_class=FileResponse,
+    response_class=Response,
     responses={200: {"description": "The file itself, as an attachment"}},
 )
-def download_resume(resume_id: IdInPath, user: CurrentUser, db: Db) -> FileResponse:
+def download_resume(resume_id: IdInPath, user: CurrentUser, db: Db) -> Response:
     resume = resumes.find_resume(db, user, resume_id)
-    return FileResponse(
-        files.locate(resume.storage_path),
+    name = files.download_name(resume.original_filename, resume.storage_path)
+    return Response(
+        resumes.read_resume(resume),
         media_type=resume.content_type,
-        filename=files.download_name(resume.original_filename, resume.storage_path),
         headers={
             # Save the file, and never show it or guess what else it might be.
+            "Content-Disposition": files.attachment(name),
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "default-src 'none'; sandbox",
             "Cache-Control": "no-store",

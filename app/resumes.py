@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from starlette.datastructures import UploadFile
 
 from app import files
+from app.config import settings
 from app.errors import Conflict, Forbidden
 from app.models import Job, JobStatus, Resume, User
 
@@ -44,15 +45,26 @@ def add_resume(db: Session, user: User, label: str, upload: UploadFile) -> Resum
         size_bytes=len(content),
         storage_path=files.new_path(user.id, suffix),
     )
+    db.add(resume)
+    if settings.storage == "database":
+        resume.content = content
+        db.commit()
+        return resume
     try:
         # The file comes first, so that no row ever points to a file that is not there.
         files.write(resume.storage_path, content)
-        db.add(resume)
         db.commit()
     except Exception:
         files.remove(resume.storage_path)
         raise
     return resume
+
+
+def read_resume(resume: Resume) -> bytes:
+    """Return the file, from where it was put when it was uploaded."""
+    if resume.content is not None:
+        return resume.content
+    return files.read(resume.storage_path)
 
 
 def delete_resume(db: Session, user: User, resume_id: int) -> None:
@@ -69,4 +81,4 @@ def delete_resume(db: Session, user: User, resume_id: int) -> None:
     )
     db.delete(resume)
     db.commit()
-    files.remove(resume.storage_path)
+    files.remove(resume.storage_path)  # does nothing if it was in the database

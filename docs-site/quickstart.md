@@ -102,4 +102,4 @@ data. `docker compose down -v` also deletes the data.
 
 Your resumes are not in the database. They are in the folder `storage`.
 
-Next: [Endpoints](endpoints.md)
+Next: [Put it online](deploy.md)

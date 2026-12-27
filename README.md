@@ -66,6 +66,22 @@ uvicorn app.main:app --reload      # start the app
 Open <http://localhost:8000> and sign up. If something does not work, look at
 [Troubleshooting](docs-site/troubleshooting.md).
 
+## Put it online
+
+Free, in about five minutes:
+
+1. Create a database on [Neon](https://console.neon.tech) and copy its connection string.
+2. Import this repository on [Vercel](https://vercel.com/new), add the string as
+   `DATABASE_URL`, and press **Deploy**.
+
+The build creates the tables, and there is nothing else to set. [Put it
+online](docs-site/deploy.md) shows each step, what the free plans allow, and how to stop
+strangers from signing up.
+
+To run a copy of your own, use this button. It does both steps at once:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fclmpnn%2FApplicationTracker&project-name=application-tracker&repository-name=application-tracker&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
 ## Run the tests
 
 With PostgreSQL running:
@@ -88,14 +104,16 @@ page shows.
 | Path | What it holds |
 | --- | --- |
 | `app/jobs.py` | The lock, the statuses and the lists. Start reading here. |
-| `app/resumes.py`, `app/files.py` | The resume library, and its files on the disk |
+| `app/resumes.py`, `app/files.py` | The resume library and its files |
 | `app/links.py` | Which links are accepted, and when two of them are the same |
 | `app/models.py` | The four tables, with their constraints |
 | `app/schemas.py` | Limits and messages for every field |
+| `app/config.py` | The settings, of which only the database is needed |
 | `app/auth.py` | Accounts and the login cookie |
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages |
 | `app/body_limit.py` | Stops an upload that is far too large |
-| `migrations/` | The Alembic migration that creates the tables and the trigger |
+| `migrations/` | The Alembic migrations that create the tables and the triggers |
+| `vercel.json` | How Vercel builds the app: it updates the tables first |
 | [`docs-site/`](docs-site/index.md) | The documentation |
 | [`qa/`](qa/test-cases.md) | Ten manual test cases and three example bug reports |
 
@@ -114,8 +132,11 @@ The font is Instrument Sans. Its license is in `app/static/fonts/OFL.txt`.
   would let anyone find out which ids are in use.
 - **Links are compared in a column of their own**, `apply_url_normalized`. The job keeps
   the link you saved.
-- **The files are on the disk of the app**, in `STORAGE_DIR`. That folder has to last. On
-  a host that starts every deploy with an empty disk, put it on a volume.
+- **Files are on the disk, or in the database.** On your own machine they are in
+  `STORAGE_DIR`. A host such as Vercel has no disk that lasts, so there PostgreSQL holds
+  them. Each file is found where it was put, even if the setting changes later.
+- **The key that signs the login cookie comes from `DATABASE_URL`**, unless you set a
+  `SECRET_KEY`. On a host that address holds a password, so it is a secret already.
 - **The checks on a file are not a virus scan.** They only look at its ending, first bytes
   and size. This is why the app never opens a file, and only ever sends it as a download.
 - **Changes to one account take turns.** Every request that changes something locks the
@@ -132,9 +153,7 @@ should show which ones are due. It is a reminder, not a cap.
 After that:
 
 1. **Limit login attempts.** Nothing slows down password guessing yet.
-2. **Close sign-up after the first account.** This is a log for one person, but anyone who
-   finds the address can create an account.
-3. **A way back in after a forgotten password.** There is none yet.
-4. **A checksum for every file.** The database keeps receipts from changing, but not the
-   files on the disk. A checksum would show if one was changed.
-5. **Load the lists in pages.** Each list loads all of its jobs at once.
+2. **A way back in after a forgotten password.** There is none yet.
+3. **A checksum for every file.** PostgreSQL keeps receipts from changing, but not the
+   files on a disk. A checksum would show if one was changed.
+4. **Load the lists in pages.** Each list loads all of its jobs at once.

@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException
 
 from app import auth, jobs, resumes
 from app.auth import CurrentUser, MaybeUser
+from app.config import settings
 from app.db import Db
 from app.errors import AppError, BadInput, Conflict, Forbidden, NotSignedIn
 from app.models import Job, JobStatus, User
@@ -76,7 +77,7 @@ def static_url(name: str) -> str:
     return f"/static/{name}?v={hashlib.sha256(content).hexdigest()[:8]}"
 
 
-templates.env.globals.update(static_url=static_url)
+templates.env.globals.update(static_url=static_url, max_file_mb=settings.max_file_mb)
 templates.env.filters.update(utc_iso=utc_iso, utc_day=utc_day, file_size=file_size)
 
 
@@ -152,11 +153,15 @@ def home() -> Response:
 def sign_up_page(request: Request, user: MaybeUser) -> Response:
     if user:
         return redirect("/open")
+    if settings.sign_up == "closed":
+        return redirect("/login", request, auth.SIGN_UP_IS_CLOSED)
     return render(request, "sign_up.html", form={}, errors={})
 
 
 @router.post("/signup")
 def sign_up(request: Request, form: FormFields, db: Db) -> Response:
+    if settings.sign_up == "closed":  # since the page was opened
+        return redirect("/login", request, auth.SIGN_UP_IS_CLOSED)
     data, errors = check_form(SignUp, form)
     status_code = 400
     if data:
@@ -168,11 +173,28 @@ def sign_up(request: Request, form: FormFields, db: Db) -> Response:
     return render(request, "sign_up.html", status_code, form=form, errors=errors)
 
 
+def show_log_in(
+    request: Request,
+    status_code: int = 200,
+    *,
+    form: Mapping[str, str],
+    errors: Mapping[str, str],
+) -> Response:
+    return render(
+        request,
+        "log_in.html",
+        status_code,
+        form=form,
+        errors=errors,
+        can_sign_up=settings.sign_up == "open",
+    )
+
+
 @router.get("/login")
 def log_in_page(request: Request, user: MaybeUser) -> Response:
     if user:
         return redirect("/open")
-    return render(request, "log_in.html", form={}, errors={})
+    return show_log_in(request, form={}, errors={})
 
 
 @router.post("/login")
@@ -185,7 +207,7 @@ def log_in(request: Request, form: FormFields, db: Db) -> Response:
             return redirect("/open")
         except NotSignedIn as error:
             errors, status_code = {"password": error.detail}, error.status_code
-    return render(request, "log_in.html", status_code, form=form, errors=errors)
+    return show_log_in(request, status_code, form=form, errors=errors)
 
 
 @router.post("/logout")

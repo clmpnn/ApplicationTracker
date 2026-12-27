@@ -2,12 +2,13 @@
 
 from html.parser import HTMLParser
 from itertools import count
-from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.config import settings
+from app.db import engine
 
 PDF = b"%PDF-1.7\nA made-up resume.\n%%EOF\n"
 DOCX = b"PK\x03\x04 and the rest of a made-up Word file"
@@ -70,8 +71,20 @@ def get_job(client: TestClient, job_id: int) -> dict[str, Any]:
     raise AssertionError(f"job {job_id} is in no view")
 
 
-def stored_files() -> list[Path]:
-    return [path for path in settings.storage_dir.rglob("*") if path.is_file()]
+def files_on_disk() -> list[bytes]:
+    paths = settings.storage_dir.rglob("*")
+    return [path.read_bytes() for path in paths if path.is_file()]
+
+
+def files_in_database() -> list[bytes]:
+    query = text("SELECT content FROM resumes WHERE content IS NOT NULL ORDER BY id")
+    with engine.connect() as connection:
+        return list(connection.scalars(query))
+
+
+def stored_files() -> list[bytes]:
+    """The content of every file that the app keeps, wherever it is."""
+    return files_on_disk() + files_in_database()
 
 
 class Element(dict[str, str]):

@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -73,6 +74,9 @@ class Resume(Base):
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # The file itself, if it is kept here and not on the disk. It is only loaded when
+    # it is used, so a list of resumes stays light.
+    content: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
 
     # Every job that was sent with this file, whatever became of it since.
     applied_jobs: Mapped[list["Job"]] = relationship(

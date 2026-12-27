@@ -6,7 +6,8 @@ them are also covered by the automated tests in `tests/`.
 **Before you start:** the app is running on <http://localhost:8000>. Use a new account for
 each run. Jobs are never deleted, so the links from an earlier run would still be taken.
 Each test case begins signed in, on **Open jobs**, with at least one resume in the library,
-unless it says otherwise.
+unless it says otherwise. On a live site, use its address instead. On Vercel, a file can
+have 4 MB and not 5 MB, so the message in TC-08 says 4 MB there.
 
 | # | Test case | Type |
 | --- | --- | --- |

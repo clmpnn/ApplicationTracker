@@ -4,7 +4,16 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from tests.helpers import add_applied, add_draft, get_job, new_link, upload
+from app.config import settings
+from tests.helpers import (
+    PDF,
+    add_applied,
+    add_draft,
+    files_in_database,
+    get_job,
+    new_link,
+    upload,
+)
 
 
 @pytest.mark.parametrize(
@@ -71,6 +80,28 @@ def test_a_job_cannot_point_to_the_resume_of_another_user(user, other_user, db):
 
     with pytest.raises(IntegrityError, match="fk_jobs_user_id_resume_id"):
         db.execute(text("UPDATE jobs SET resume_id = :id"), {"id": theirs})
+
+
+def test_a_file_in_the_database_cannot_be_changed_with_sql(user, db, monkeypatch):
+    monkeypatch.setattr(settings, "storage", "database")
+    upload(user)
+
+    db.execute(text("UPDATE resumes SET label = 'new', content = content"))
+    for change in ("content = 'x'", "content = NULL"):
+        with pytest.raises(IntegrityError, match="file of resume 1 cannot be changed"):
+            db.execute(text(f"UPDATE resumes SET {change}"))
+        db.rollback()
+
+    assert files_in_database() == [PDF]
+
+
+def test_no_prepared_statement_stays_on_a_connection(db):
+    """Behind a pooler, the next transaction may get another connection."""
+    for _ in range(20):
+        db.execute(text("SELECT 1"))
+
+    count = db.execute(text("SELECT count(*) FROM pg_prepared_statements"))
+    assert count.scalar_one() == 0
 
 
 def test_a_resume_in_use_cannot_be_deleted_with_sql(user, db):

@@ -77,6 +77,9 @@ HTTP/1.1 403 Forbidden
 A resume or a job that does not exist gets the same answer. If it were a 404, anyone
 could find out which ids are in use.
 
+A 403 with "This site takes no new accounts." means that its owner has [closed
+sign-up](deploy.md#3-close-sign-up-optional).
+
 A 403 with "This request came from another website." is a different case. Browsers say
 which site a request comes from, and the app only accepts changes that come from its own
 pages. Otherwise, another site could use your login behind your back. Scripts such as curl

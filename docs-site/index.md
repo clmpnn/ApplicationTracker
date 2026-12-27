@@ -5,6 +5,7 @@ rule: once a job is marked applied, it is a frozen receipt of what was sent. The
 no limit on how many jobs you can save.
 
 - [Quickstart](quickstart.md): run the app on your own machine
+- [Put it online](deploy.md): a site of your own, for free, in about five minutes
 - [Endpoints](endpoints.md): every API route, with a real request and response
 - [Resumes](resumes.md): which files are accepted, where they are kept, and when one
   can be deleted

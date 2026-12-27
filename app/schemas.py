@@ -19,6 +19,7 @@ from pydantic import (
     field_validator,
 )
 
+from app.config import settings
 from app.links import ApplyUrl
 from app.models import JobStatus
 
@@ -35,7 +36,7 @@ FIELD_RULES = {
     "status": "Choose draft, applied, replied, rejected or closed.",
     "view": "Choose open or history.",
     "label": "Name the resume, in up to 100 characters.",
-    "file": "Choose a .pdf or .docx file of up to 5 MB.",
+    "file": f"Choose a .pdf or .docx file of up to {settings.max_file_mb} MB.",
 }
 NOT_A_FIELD = "This cannot be set here."
 STATUS_ELSEWHERE = "Change the status with POST /jobs/{id}/status."

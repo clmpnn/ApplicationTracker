@@ -112,7 +112,8 @@ This is a trigger on the table `jobs`. Check constraints make sure that every jo
 past draft has a link, a resume and an `applied_at`. A foreign key keeps the row of its
 resume.
 
-The file itself is outside the database. The app never changes it, but anyone who can
-write to the storage folder could.
+The app never changes the file itself. If it is [kept in the
+database](resumes.md#where-files-are-kept), PostgreSQL refuses to change it as well. In a
+storage folder, anyone who can write to that folder could.
 
 Next: [Errors](errors.md)

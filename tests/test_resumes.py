@@ -13,6 +13,8 @@ from tests.helpers import (
     add_applied,
     add_draft,
     add_job_with_status,
+    files_in_database,
+    files_on_disk,
     get_job,
     new_link,
     send_file,
@@ -122,10 +124,48 @@ def test_the_path_is_the_user_and_a_random_name(user, db, name):
 
     path = db.execute(text("SELECT storage_path FROM resumes")).scalar_one()
     assert re.fullmatch(r"1/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf", path)
-    assert stored_files() == [settings.storage_dir / path]
+    assert (settings.storage_dir / path).read_bytes() == PDF
 
 
-def test_every_upload_is_a_new_file(user):
+def test_a_file_is_kept_in_one_place(user, storage):
+    upload(user)
+
+    places = {"disk": files_on_disk(), "database": files_in_database()}
+    assert places.pop(storage) == [PDF]
+    assert places.popitem()[1] == []
+
+
+def test_a_file_is_found_where_it_was_put(user, monkeypatch):
+    """Changing the setting later must not lose any file."""
+    on_disk = upload(user, "disk.pdf", PDF)
+    monkeypatch.setattr(settings, "storage", "database")
+    in_database = upload(user, "database.docx", DOCX)
+
+    for _ in range(2):
+        assert user.get(f"/resumes/{on_disk}/file").content == PDF
+        assert user.get(f"/resumes/{in_database}/file").content == DOCX
+        monkeypatch.setattr(settings, "storage", "disk")
+
+    assert user.delete(f"/resumes/{on_disk}").status_code == 204
+    assert user.delete(f"/resumes/{in_database}").status_code == 204
+    assert stored_files() == []
+
+
+def test_a_list_does_not_load_the_files(user, monkeypatch, caplog):
+    """They can be 5 MB each, and the list only shows their names."""
+    monkeypatch.setattr(settings, "storage", "database")
+    add_applied(user)
+
+    with caplog.at_level("INFO", logger="sqlalchemy.engine"):
+        user.get("/resumes")
+        user.get("/library")
+        user.get("/jobs")
+
+    assert re.search(r"resumes\.storage_path\b", caplog.text)
+    assert not re.search(r"resumes\.content\b", caplog.text)
+
+
+def test_every_upload_is_a_new_file(user, storage):
     job = add_applied(user, resume_id=upload(user, "resume.pdf", PDF))
 
     upload(user, "resume.pdf", PDF + b"a newer version")
@@ -135,14 +175,14 @@ def test_every_upload_is_a_new_file(user):
     assert user.get(f"/resumes/{job['resume_id']}/file").content == PDF
 
 
-def test_a_file_never_replaces_another(user):
+def test_a_file_never_replaces_another(user, db):
     upload(user)
-    [path] = stored_files()
+    path = db.execute(text("SELECT storage_path FROM resumes")).scalar_one()
 
     with pytest.raises(FileExistsError):
-        files.write(path.relative_to(settings.storage_dir).as_posix(), b"%PDF other")
+        files.write(path, b"%PDF other")
 
-    assert path.read_bytes() == PDF
+    assert stored_files() == [PDF]
 
 
 def test_no_file_is_left_behind_when_saving_fails(user, monkeypatch):
@@ -161,7 +201,7 @@ def test_no_file_is_left_behind_when_saving_fails(user, monkeypatch):
 # --- Downloading ---
 
 
-def test_a_download_is_an_attachment_with_its_own_name(user):
+def test_a_download_is_an_attachment_with_its_own_name(user, storage):
     resume_id = upload(user, "Resume QA.docx", DOCX)
 
     response = user.get(f"/resumes/{resume_id}/file")
@@ -217,9 +257,13 @@ def test_no_path_leads_out_of_the_storage_folder(user, db, path):
     }
 
 
+def test_a_plain_file_name_needs_no_encoding():
+    assert files.attachment("resume.pdf") == 'attachment; filename="resume.pdf"'
+
+
 def test_a_file_that_is_gone_from_the_storage_folder(user):
     resume_id = upload(user)
-    [path] = stored_files()
+    [path] = settings.storage_dir.rglob("*.pdf")
     path.unlink()
 
     assert user.get(f"/resumes/{resume_id}/file").status_code == 500
@@ -248,7 +292,7 @@ def test_the_library_shows_every_applied_job_that_uses_a_file(user):
 # --- Deleting ---
 
 
-def test_an_unused_resume_can_be_deleted(user):
+def test_an_unused_resume_can_be_deleted(user, storage):
     resume_id = upload(user)
 
     assert user.delete(f"/resumes/{resume_id}").status_code == 204
@@ -270,7 +314,7 @@ def test_a_draft_loses_a_deleted_resume(user):
 
 
 @pytest.mark.parametrize("status", ["applied", "replied", "rejected", "closed"])
-def test_a_resume_that_was_sent_stays(user, status):
+def test_a_resume_that_was_sent_stays(user, status, storage):
     """Whatever became of the job, the receipt needs its file."""
     job = add_job_with_status(user, status)
     draft = add_draft(user, resume_id=job["resume_id"])
@@ -303,7 +347,7 @@ def test_a_file_that_cannot_be_deleted_does_not_bring_the_resume_back(
 # --- Other people ---
 
 
-def test_nobody_can_reach_the_resumes_of_someone_else(user, other_user):
+def test_nobody_can_reach_the_resumes_of_someone_else(user, other_user, storage):
     resume_id = upload(other_user)
 
     for unknown_id in (resume_id, 999):

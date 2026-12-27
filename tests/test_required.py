@@ -96,7 +96,7 @@ def test_a_pdf_that_starts_with_the_pdf_signature_is_accepted(user):
 
     assert response.status_code == 201
     assert response.json()["content_type"] == "application/pdf"
-    assert [path.read_bytes() for path in stored_files()] == [PDF]
+    assert stored_files() == [PDF]
 
 
 @pytest.mark.parametrize(
@@ -119,7 +119,7 @@ def test_a_docx_that_starts_with_pk_is_accepted(user):
     assert response.json()["content_type"] == (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     )
-    assert [path.read_bytes() for path in stored_files()] == [DOCX]
+    assert stored_files() == [DOCX]
 
 
 def test_a_file_over_5_mb_is_rejected(user):
