@@ -53,6 +53,10 @@ from app.main import app  # noqa: E402
 
 PASSWORD = "correct horse battery"
 
+# Whatever .env says, the tests never send a real email.
+settings.smtp_user = settings.smtp_password = ""
+settings.mail_from = settings.app_url = ""
+
 # Password hashing is slow on purpose. The tests keep the algorithm, not the cost.
 auth.hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
 

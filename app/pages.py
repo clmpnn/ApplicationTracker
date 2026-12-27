@@ -15,17 +15,26 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
-from app import auth, jobs, resumes
+from app import auth, jobs, recovery, resumes
 from app.auth import CurrentUser, MaybeUser
 from app.config import settings
 from app.db import Db
-from app.errors import AppError, BadInput, Conflict, Forbidden, NotSignedIn
+from app.errors import (
+    AppError,
+    BadInput,
+    Conflict,
+    Forbidden,
+    NotSignedIn,
+    Unavailable,
+)
 from app.models import Job, JobStatus, User
 from app.schemas import (
+    ForgotPassword,
     IdInPath,
     JobEdit,
     JobIn,
     LogIn,
+    ResetPassword,
     ResumeLabel,
     SignUp,
     StatusIn,
@@ -187,6 +196,7 @@ def show_log_in(
         form=form,
         errors=errors,
         can_sign_up=settings.sign_up == "open",
+        can_reset=settings.can_send_mail,
     )
 
 
@@ -208,6 +218,80 @@ def log_in(request: Request, form: FormFields, db: Db) -> Response:
         except NotSignedIn as error:
             errors, status_code = {"password": error.detail}, error.status_code
     return show_log_in(request, status_code, form=form, errors=errors)
+
+
+# --- Forgot password ---
+
+
+def show_forgot(
+    request: Request,
+    status_code: int = 200,
+    *,
+    form: Mapping[str, str],
+    errors: Mapping[str, str],
+    **context: Any,
+) -> Response:
+    context |= {"form": form, "errors": errors}
+    return render(request, "forgot_password.html", status_code, **context)
+
+
+@router.get("/forgot-password")
+def forgot_password_page(request: Request) -> Response:
+    errors = {} if settings.can_send_mail else {"email": recovery.NO_MAIL}
+    return show_forgot(request, form={}, errors=errors)
+
+
+@router.post("/forgot-password")
+def forgot_password(request: Request, form: FormFields, db: Db) -> Response:
+    data, errors = check_form(ForgotPassword, form)
+    status_code = 400
+    if data:
+        try:
+            told = recovery.send_link(db, data.email)
+            return redirect("/forgot-password", request, told)
+        except Unavailable as error:
+            errors, status_code = {"email": error.detail}, error.status_code
+    return show_forgot(request, status_code, form=form, errors=errors)
+
+
+def show_reset(
+    request: Request,
+    db: Session,
+    token: str,
+    status_code: int = 200,
+    errors: Mapping[str, str] | None = None,
+) -> Response:
+    """Show the page that a link leads to, or offer a new link if it is no good."""
+    try:
+        email = recovery.find_user(db, token).email
+    except Forbidden as error:
+        return show_forgot(
+            request, error.status_code, form={}, errors={}, notice=error.detail
+        )
+    context = {"token": token, "email": email, "errors": errors or {}}
+    return render(request, "reset_password.html", status_code, **context)
+
+
+@router.get("/reset-password")
+def reset_password_page(request: Request, db: Db, token: str = "") -> Response:
+    return show_reset(request, db, token)
+
+
+@router.post("/reset-password")
+def reset_password(request: Request, form: FormFields, db: Db) -> Response:
+    token = form.get("token", "")
+    data, errors = check_form(ResetPassword, {"token": token, **form})
+    if data is None:
+        return show_reset(request, db, token, 400, errors)
+    try:
+        recovery.reset_password(db, token, data.new_password)
+    except Forbidden:
+        return show_reset(request, db, token)
+    auth.sign_out(request)
+    return redirect("/login", request, "Password changed. Sign in with the new one.")
+
+
+# --- Sign out ---
 
 
 @router.post("/logout")

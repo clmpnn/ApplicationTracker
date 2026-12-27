@@ -63,6 +63,12 @@ def add_job_with_status(client: TestClient, status: str) -> dict[str, Any]:
     return job
 
 
+def reset(client: TestClient, token: str, password: str) -> Any:
+    """Choose a new password with the token from an email."""
+    body = {"token": token, "new_password": password}
+    return client.post("/auth/reset-password", json=body)
+
+
 def get_job(client: TestClient, job_id: int) -> dict[str, Any]:
     for view in ("open", "history"):
         for job in client.get("/jobs", params={"view": view}).json():
@@ -135,7 +141,8 @@ class Page(HTMLParser):
     @property
     def form(self) -> dict[str, str]:
         """What a browser would send for the fields of the page as they are."""
-        fields = {item["name"]: item.get("value", "") for item in self.all("input")}
+        inputs = [item for item in self.all("input") if "name" in item]
+        fields = {item["name"]: item.get("value", "") for item in inputs}
         fields |= {item["name"]: item.text[1:] for item in self.all("textarea")}
         for select in self.all("select"):
             chosen = [item for item in self.all("option") if "selected" in item]

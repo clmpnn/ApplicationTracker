@@ -5,17 +5,20 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form, Request, Response, UploadFile
 
-from app import auth, files, jobs, resumes
+from app import auth, files, jobs, recovery, resumes
 from app.auth import CurrentUser
 from app.db import Db
 from app.models import Job, Resume, User
 from app.schemas import (
     ErrorOut,
+    ForgotPassword,
     IdInPath,
     JobEdit,
     JobIn,
     JobOut,
     LogIn,
+    MessageOut,
+    ResetPassword,
     ResumeLabel,
     ResumeOut,
     SignUp,
@@ -53,6 +56,23 @@ def log_in(data: LogIn, request: Request, db: Db) -> User:
 
 @router.post("/auth/logout", status_code=204)
 def log_out(request: Request, user: CurrentUser) -> None:
+    auth.sign_out(request)
+
+
+@router.post(
+    "/auth/forgot-password",
+    status_code=202,
+    responses={503: {"model": ErrorOut, "description": "The email cannot be sent"}},
+)
+def forgot_password(data: ForgotPassword, db: Db) -> MessageOut:
+    """Email a link to choose a new password, if the address has an account."""
+    return MessageOut(detail=recovery.send_link(db, data.email))
+
+
+@router.post("/auth/reset-password", status_code=204)
+def reset_password(data: ResetPassword, request: Request, db: Db) -> None:
+    """Choose a new password with the token from the link."""
+    recovery.reset_password(db, data.token, data.new_password)
     auth.sign_out(request)
 
 

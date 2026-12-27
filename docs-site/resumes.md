@@ -56,7 +56,7 @@ shows a file. It stores the bytes and gives the same bytes back.
 In the storage folder of the app, below the id of the user, under a random name:
 
 ```text
-storage/1/4d161c46-189f-4088-84ac-ab37a2474e30.pdf
+storage/1/a385f4d9-e075-4335-b50f-08e06e2bb744.pdf
 ```
 
 The setting `STORAGE_DIR` says where that folder is. The name of the file you uploaded

@@ -28,6 +28,8 @@ from app.models import JobStatus
 FIELD_RULES = {
     "email": "Enter a valid email address.",
     "password": "Enter a password of 8 to 128 characters.",
+    "new_password": "Enter a password of 8 to 128 characters.",
+    "token": "Use the part of the link after token=.",
     "company": "Enter the company, in up to 200 characters.",
     "role": "Enter the role, in up to 200 characters.",
     "apply_url": "Use a full link that starts with https://.",
@@ -94,9 +96,21 @@ class LogIn(BaseModel):
     password: Annotated[str, Field(min_length=1, max_length=128)]
 
 
+NewPassword = Annotated[str, Field(min_length=8, max_length=128)]
+
+
 class SignUp(BaseModel):
     email: Email
-    password: Annotated[str, Field(min_length=8, max_length=128)]
+    password: NewPassword
+
+
+class ForgotPassword(BaseModel):
+    email: Email
+
+
+class ResetPassword(BaseModel):
+    token: str
+    new_password: NewPassword
 
 
 class JobIn(BaseModel):
@@ -143,6 +157,10 @@ class StatusIn(BaseModel):
 # --- Out ---
 
 UtcDatetime = Annotated[datetime, AfterValidator(lambda value: value.astimezone(UTC))]
+
+
+class MessageOut(BaseModel):
+    detail: str
 
 
 class UserOut(BaseModel):

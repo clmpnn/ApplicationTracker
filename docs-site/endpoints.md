@@ -7,6 +7,8 @@
 | [`POST /auth/signup`](#post-authsignup) | Create an account and sign in | No | 201 | 400, 403, 409 |
 | [`POST /auth/login`](#post-authlogin) | Sign in | No | 200 | 400, 401 |
 | [`POST /auth/logout`](#post-authlogout) | Sign out | Yes | 204 | 401 |
+| [`POST /auth/forgot-password`](#post-authforgot-password) | Get a link by email to choose a new password | No | 202 | 400, 503 |
+| [`POST /auth/reset-password`](#post-authreset-password) | Choose a new password with that link | No | 204 | 400, 403 |
 | [`POST /resumes`](#post-resumes) | Add a file to your library | Yes | 201 | 400, 401 |
 | [`GET /resumes`](#get-resumes) | Get your library | Yes | 200 | 401 |
 | [`GET /resumes/{id}/file`](#get-resumesidfile) | Download a file | Yes | 200 | 400, 401, 403 |
@@ -20,11 +22,12 @@
 Any route that changes something also answers 403 to a request that comes from
 [another website](errors.md#403-not-yours).
 
-**Signing in.** Sign-up and login answer with a cookie called `tracker_login`. Every
-other route needs it. It is signed, so it cannot be edited into someone else's, and it
-lasts 14 days. In curl, `-c cookies.txt` saves it and `-b cookies.txt` sends it.
+**Signing in.** Sign-up and login answer with a cookie called `tracker_login`. The routes
+with a **Yes** under Login need it. It is signed, so it cannot be edited into someone
+else's, and it lasts 14 days. In curl, `-c cookies.txt` saves it and `-b cookies.txt`
+sends it.
 
-**About the examples.** They were recorded from one run of the app, on December 26,
+**About the examples.** They were recorded from one run of the app, on December 27,
 2026, and are unchanged apart from layout. The app sends JSON on one line, and here it
 is indented. Most headers and the end of the login cookie are left out. This page is
 sorted by route, so a few of the examples ran later than the ones below them.
@@ -93,7 +96,56 @@ HTTP/1.1 204 No Content
 ```
 
 The app keeps no list of logins. A copy of the cookie that was made before would still
-work until it is 14 days old.
+work until it is 14 days old, or until the password is changed.
+
+## POST /auth/forgot-password
+
+Emails a link to choose a new password, if the address has an account. The answer is the
+same if it has none.
+
+```bash
+curl -i -X POST http://localhost:8000/auth/forgot-password \
+  -H "Content-Type: application/json" \
+  -d '{"email": "avery@example.com"}'
+```
+
+```http
+HTTP/1.1 202 Accepted
+
+{
+  "detail": "If avery@example.com has an account, a link is now in the terminal where the app runs. It works once, for one hour."
+}
+```
+
+This is the answer on your own machine, where the email is shown in the terminal. On a site
+that [sends emails](deploy.md#4-turn-on-password-emails-optional), it says that the link is
+on its way.
+
+An account gets one email every five minutes at most. Asking again earlier gets the same
+answer, but no email. The answer is 503 if the site has no mail account, or if the mail
+server does not take the email.
+
+## POST /auth/reset-password
+
+Changes the password without the old one. The `token` is the end of the link in the email.
+
+| Field | Required | Accepts |
+| --- | --- | --- |
+| `token` | Yes | The part of the link after `token=`. It works once, for one hour. |
+| `new_password` | Yes | 8 to 128 characters |
+
+```bash
+curl -i -X POST http://localhost:8000/auth/reset-password \
+  -H "Content-Type: application/json" \
+  -d '{"token": "WzEsImI0MGNk...", "new_password": "a new password"}'
+```
+
+```http
+HTTP/1.1 204 No Content
+```
+
+The new password ends every login to the account, in all browsers, so sign in with it next.
+The answer is 403 if the link is too old or was already used.
 
 ## POST /resumes
 
@@ -119,7 +171,7 @@ HTTP/1.1 201 Created
   "original_filename": "resume.pdf",
   "content_type": "application/pdf",
   "size_bytes": 5835,
-  "uploaded_at": "2026-12-26T20:16:08.466434Z",
+  "uploaded_at": "2026-12-27T01:55:41.992744Z",
   "applied_jobs": []
 }
 ```
@@ -145,7 +197,7 @@ HTTP/1.1 200 OK
     "original_filename": "software.docx",
     "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "size_bytes": 36425,
-    "uploaded_at": "2026-12-26T20:16:08.506463Z",
+    "uploaded_at": "2026-12-27T01:55:42.033493Z",
     "applied_jobs": []
   },
   {
@@ -154,7 +206,7 @@ HTTP/1.1 200 OK
     "original_filename": "resume.pdf",
     "content_type": "application/pdf",
     "size_bytes": 5835,
-    "uploaded_at": "2026-12-26T20:16:08.466434Z",
+    "uploaded_at": "2026-12-27T01:55:41.992744Z",
     "applied_jobs": [
       {
         "id": 1,
@@ -234,7 +286,7 @@ HTTP/1.1 201 Created
   "status": "draft",
   "note": "",
   "applied_at": null,
-  "created_at": "2026-12-26T20:16:08.525300Z"
+  "created_at": "2026-12-27T01:55:42.050024Z"
 }
 ```
 
@@ -268,7 +320,7 @@ HTTP/1.1 200 OK
   "status": "draft",
   "note": "",
   "applied_at": null,
-  "created_at": "2026-12-26T20:16:08.525300Z"
+  "created_at": "2026-12-27T01:55:42.050024Z"
 }
 ```
 
@@ -298,8 +350,8 @@ HTTP/1.1 200 OK
   "resume_label": "QA, one page",
   "status": "applied",
   "note": "",
-  "applied_at": "2026-12-26T20:16:08.649066Z",
-  "created_at": "2026-12-26T20:16:08.525300Z"
+  "applied_at": "2026-12-27T01:55:42.147069Z",
+  "created_at": "2026-12-27T01:55:42.050024Z"
 }
 ```
 
@@ -327,8 +379,8 @@ HTTP/1.1 200 OK
     "resume_label": "QA, one page",
     "status": "applied",
     "note": "Recruiter: Sam Ortiz.",
-    "applied_at": "2026-12-26T20:16:08.649066Z",
-    "created_at": "2026-12-26T20:16:08.525300Z"
+    "applied_at": "2026-12-27T01:55:42.147069Z",
+    "created_at": "2026-12-27T01:55:42.050024Z"
   }
 ]
 ```
@@ -354,8 +406,8 @@ HTTP/1.1 200 OK
     "resume_label": "QA, one page",
     "status": "rejected",
     "note": "Recruiter: Sam Ortiz.",
-    "applied_at": "2026-12-26T20:16:08.649066Z",
-    "created_at": "2026-12-26T20:16:08.525300Z"
+    "applied_at": "2026-12-27T01:55:42.147069Z",
+    "created_at": "2026-12-27T01:55:42.050024Z"
   }
 ]
 ```

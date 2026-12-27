@@ -52,6 +52,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # When this account was last sent a link for a new password
+    link_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Resume(Base):

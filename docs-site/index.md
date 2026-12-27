@@ -12,5 +12,5 @@ no limit on how many jobs you can save.
 - [Apply links](apply-links.md): which links are accepted, and when two of them are
   the same
 - [Applied jobs](applied-jobs.md): what gets locked, and how a status can change
-- [Errors](errors.md): what 400, 401, 403 and 409 mean and what to do
+- [Errors](errors.md): what 400, 401, 403, 409 and 503 mean and what to do
 - [Troubleshooting](troubleshooting.md): start here if you cannot mark a job applied

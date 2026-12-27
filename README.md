@@ -7,6 +7,8 @@ the role, the link and the exact file, as they were when you sent them.
 **There is no application cap.** No weekly limit, no daily limit, and no limit on how many
 jobs or resumes you save.
 
+**Live demo:** https://application-tracker-five-swart.vercel.app
+
 <!-- The screenshots use made-up sample data. -->
 <p>
   <img src="screenshots/open-jobs.png" alt="Open jobs: a list of six jobs. Two drafts say Not sent. Four others carry a violet stamp with the day they were sent. Each row has the company as a link, the role, the status and the resume.">
@@ -75,8 +77,9 @@ Free, in about five minutes:
    `DATABASE_URL`, and press **Deploy**.
 
 The build creates the tables, and there is nothing else to set. [Put it
-online](docs-site/deploy.md) shows each step, what the free plans allow, and how to stop
-strangers from signing up.
+online](docs-site/deploy.md) shows each step and what the free plans allow. It also shows
+how to stop strangers from signing up, and how to turn on emails for forgotten passwords
+with [Brevo](https://www.brevo.com).
 
 To run a copy of your own, use this button. It does both steps at once:
 
@@ -110,12 +113,13 @@ page shows.
 | `app/schemas.py` | Limits and messages for every field |
 | `app/config.py` | The settings, of which only the database is needed |
 | `app/auth.py` | Accounts and the login cookie |
+| `app/recovery.py`, `app/mail.py` | The link for a forgotten password, and the email with it |
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages |
 | `app/body_limit.py` | Stops an upload that is far too large |
 | `migrations/` | The Alembic migrations that create the tables and the triggers |
 | `vercel.json` | How Vercel builds the app: it updates the tables first |
 | [`docs-site/`](docs-site/index.md) | The documentation |
-| [`qa/`](qa/test-cases.md) | Ten manual test cases and three example bug reports |
+| [`qa/`](qa/test-cases.md) | Twelve manual test cases and three example bug reports |
 
 The font is Instrument Sans. Its license is in `app/static/fonts/OFL.txt`.
 
@@ -137,6 +141,9 @@ The font is Instrument Sans. Its license is in `app/static/fonts/OFL.txt`.
   them. Each file is found where it was put, even if the setting changes later.
 - **The key that signs the login cookie comes from `DATABASE_URL`**, unless you set a
   `SECRET_KEY`. On a host that address holds a password, so it is a secret already.
+- **The link for a forgotten password is not stored anywhere.** It is signed, and it holds
+  a code that depends on the password. A new password changes that code, so a link works
+  once. After one hour it ends in any case. This is the only email the app sends.
 - **The checks on a file are not a virus scan.** They only look at its ending, first bytes
   and size. This is why the app never opens a file, and only ever sends it as a download.
 - **Changes to one account take turns.** Every request that changes something locks the
@@ -153,7 +160,8 @@ should show which ones are due. It is a reminder, not a cap.
 After that:
 
 1. **Limit login attempts.** Nothing slows down password guessing yet.
-2. **A way back in after a forgotten password.** There is none yet.
+2. **Check the email address at sign-up.** After a typing mistake there, the link for a
+   forgotten password would go to someone else.
 3. **A checksum for every file.** PostgreSQL keeps receipts from changing, but not the
    files on a disk. A checksum would show if one was changed.
 4. **Load the lists in pages.** Each list loads all of its jobs at once.

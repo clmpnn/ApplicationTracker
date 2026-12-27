@@ -17,8 +17,9 @@ LIVE = "postgresql://owner:npg_abc@ep-cool-sun-1.us-east-1.aws.neon.tech/neondb"
 @pytest.fixture(autouse=True)
 def nothing_set(monkeypatch):
     """Start without the settings that the other tests use."""
-    for name in Settings.model_fields:
-        monkeypatch.delenv(name.upper(), raising=False)
+    names = [name.upper() for name in Settings.model_fields]
+    for name in [*names, "VERCEL_PROJECT_PRODUCTION_URL", "RENDER_EXTERNAL_URL"]:
+        monkeypatch.delenv(name, raising=False)
 
 
 def read(**values):
@@ -42,6 +43,10 @@ def test_a_missing_database_says_what_to_do(values):
 
 def test_the_short_name_of_postgresql_works_too():
     assert read(database_url=LIVE.replace("ql://", "://")).database_url == LIVE
+
+
+def test_spaces_and_line_breaks_around_a_value_are_dropped():
+    assert read(database_url=f" {LIVE}\n").database_url == LIVE
 
 
 # --- The key that signs the login cookie ---
@@ -81,6 +86,74 @@ def test_a_folder_that_does_not_exist_yet_counts_as_disk(tmp_path):
     assert not folder.exists()
 
 
+# --- Emails for a forgotten password ---
+
+LOCAL = "postgresql://tracker:tracker@127.0.0.1:5433/tracker"
+MAIL_ACCOUNT = {
+    "smtp_user": "7a1b2c001@smtp-brevo.com",
+    "smtp_password": "an SMTP key",
+    "mail_from": "you@example.com",
+}
+
+
+def test_brevo_needs_only_three_settings():
+    live = read(database_url=LIVE, **MAIL_ACCOUNT)
+
+    assert live.has_mail_account
+    assert (live.smtp_host, live.smtp_port) == ("smtp-relay.brevo.com", 465)
+
+
+@pytest.mark.parametrize("missing", MAIL_ACCOUNT)
+def test_a_mail_account_with_a_gap_counts_as_none(missing):
+    """Without a sender that it knows, Brevo takes an email but does not deliver it."""
+    account = MAIL_ACCOUNT | {missing: " "}
+
+    assert not read(database_url=LIVE, **account).has_mail_account
+
+
+@pytest.mark.parametrize(
+    ("variables", "address"),
+    [
+        ({"APP_URL": "https://jobs.example.com/"}, "https://jobs.example.com"),
+        ({"VERCEL_PROJECT_PRODUCTION_URL": "x.vercel.app"}, "https://x.vercel.app"),
+        ({"RENDER_EXTERNAL_URL": "https://x.onrender.com"}, "https://x.onrender.com"),
+        (
+            {"APP_URL": "https://a.example", "VERCEL_PROJECT_PRODUCTION_URL": "b.app"},
+            "https://a.example",
+        ),
+        (
+            {"APP_URL": "", "VERCEL_PROJECT_PRODUCTION_URL": "x.vercel.app"},
+            "https://x.vercel.app",
+        ),
+        ({}, ""),
+    ],
+)
+def test_a_live_site_sends_links_when_it_knows_its_address(
+    monkeypatch, variables, address
+):
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+
+    live = read(database_url=LIVE, **MAIL_ACCOUNT)
+
+    assert live.app_url == address
+    assert live.can_send_mail is bool(address)
+    assert not read(database_url=LIVE).can_send_mail  # without a mail account
+
+
+@pytest.mark.parametrize(
+    ("values", "is_local"),
+    [
+        ({"database_url": LOCAL, "cookie_secure": False}, True),
+        ({"database_url": LIVE, "cookie_secure": False}, False),
+        ({"database_url": LOCAL, "cookie_secure": True}, False),
+    ],
+)
+def test_only_your_own_machine_does_without_a_mail_account(values, is_local):
+    """Anywhere else, the link would end up in the log of the site."""
+    assert read(**values).can_send_mail is is_local
+
+
 # --- Vercel ---
 
 UPLOADS = """
@@ -113,6 +186,7 @@ def test_a_file_on_vercel_can_have_4_mb():
     env = os.environ | {
         "DATABASE_URL": settings.database_url,
         "COOKIE_SECURE": "false",
+        "SIGN_UP": "open",
         "STORAGE": "database",
         "VERCEL": "1",
     }

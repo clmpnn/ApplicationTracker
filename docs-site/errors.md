@@ -8,6 +8,7 @@
 | [401](#401-not-signed-in) | The app does not know who you are | Sign in and send it again |
 | [403](#403-not-yours) | You are signed in, but this is not yours | Check the id and the account |
 | [409](#409-against-the-rules) | The input is valid, but it breaks a rule | Look at the job first. Sending it again does not help. |
+| [503](#503-no-email) | The app cannot send an email | Try again later |
 
 Every error has a `detail` that says what happened. Only a 400 also has `fields`, with
 one message for each field that needs fixing.
@@ -57,8 +58,9 @@ HTTP/1.1 401 Unauthorized
 }
 ```
 
-The login cookie is missing or older than 14 days. A failed login is also a 401, with
-"Wrong email or password." On the pages, you get the sign-in page instead.
+The login cookie is missing, older than 14 days, or from before the password was changed. A
+failed login is also a 401, with "Wrong email or password." On the pages, you get the
+sign-in page instead.
 
 ## 403: not yours
 
@@ -79,6 +81,9 @@ could find out which ids are in use.
 
 A 403 with "This site takes no new accounts." means that its owner has [closed
 sign-up](deploy.md#3-close-sign-up-optional).
+
+A 403 with "This link is too old or was already used." is about a [link for a new
+password](endpoints.md#post-authreset-password). Ask for a new one.
 
 A 403 with "This request came from another website." is a different case. Browsers say
 which site a request comes from, and the app only accepts changes that come from its own
@@ -109,6 +114,12 @@ HTTP/1.1 409 Conflict
   "detail": "This job is rejected, so it cannot become applied."
 }
 ```
+
+## 503: no email
+
+Only `POST /auth/forgot-password` answers 503. "The email could not be sent." means that the
+mail server did not take it. "This site cannot send email yet." means that the site has [no
+mail account](deploy.md#4-turn-on-password-emails-optional).
 
 ## Which error comes first
 

@@ -26,8 +26,8 @@ If the link does not work, open [vercel.com/new](https://vercel.com/new) and pre
 **Import** next to the repository.
 
 That is all. The build creates the tables, and a minute or two later the app is online.
-Open its address and sign up. Use a long password and save it somewhere, because the app
-has no way to reset it yet.
+Open its address and sign up. Use an email address that you can read, because a link for a
+forgotten password goes there.
 
 ## 3. Close sign-up (optional)
 
@@ -38,6 +38,44 @@ database.
 To stop that, create your own account first. Then go to **Settings > Environment
 Variables** and add `SIGN_UP` with the value `closed`. Settings only count from the next
 deploy on, so open **Deployments** and choose **Redeploy** for the newest one.
+
+## 4. Turn on password emails (optional)
+
+People who forget their password can get a link by email to choose a new one.
+[Brevo](https://www.brevo.com) sends these emails for free. Until it is set up, the sign-in
+page does not offer this.
+
+1. In Brevo, open **Settings > Senders, Domains, IPs > Senders**. If your email address is
+   not in the list, press **Add a sender**, enter it, and then enter the code that Brevo
+   sends there.
+2. Open [**Settings > SMTP & API**](https://app.brevo.com/settings/keys/smtp) and press
+   **Generate a new SMTP key**. Brevo asks for a code and for a name. Choose **Standard** and
+   **No expiration**, and press **Generate**. Copy the key right away, because Brevo shows it
+   only once.
+3. In Vercel, go to **Settings > Environment Variables** and add these three:
+
+   | Key | Value |
+   | --- | --- |
+   | `SMTP_USER` | The **Login** on that page in Brevo, such as `7a1b2c001@smtp-brevo.com` |
+   | `SMTP_PASSWORD` | The SMTP key. An API key does not work. |
+   | `MAIL_FROM` | Your email address from step 1 |
+
+4. Open **Deployments** and choose **Redeploy** for the newest one.
+
+To try it, sign out, press **Forgot your password?** and enter the address of your own
+account. If nothing arrives, look at
+[Troubleshooting](troubleshooting.md#the-password-email-does-not-arrive).
+
+Brevo changes two things in the emails:
+
+- **The link** leads to an address of Brevo first, which counts the click, and from there to
+  your site. The free plan has no way to turn this off.
+- **The sender** becomes an address of Brevo if yours is a free one, for example at
+  gmail.com. Such emails end up in the spam folder more often. An address at a domain of your
+  own stays as it is, once the domain is authenticated in Brevo.
+
+Another mail provider works too, if apps can sign in there with a user name and a password.
+Add its mail server as `SMTP_HOST`, and its port as `SMTP_PORT` if that is not 465.
 
 ## Updates
 
@@ -54,8 +92,9 @@ leaves the tables alone.
 | Resume files | In the folder `storage` | In the database, because Vercel has no disk that lasts |
 | Largest file | 5 MB | 4 MB, because Vercel refuses requests of more than 4.5 MB |
 | Tables | You run `alembic upgrade head` | Every build does |
+| Password emails | Shown in the terminal | Sent, once they are [turned on](#4-turn-on-password-emails-optional) |
 
-The app finds out by itself where it runs, so there is nothing to set.
+The app finds out by itself where it runs. Only the emails need settings.
 
 ## What the free plans allow
 
@@ -66,6 +105,9 @@ The app finds out by itself where it runs, so there is nothing to set.
 - **Neon can go back six hours**, and no further. Keep a copy of your resumes somewhere
   else as well.
 - **Vercel's free plan is for personal use only**, not for a business.
+- **Brevo sends 300 emails a day**, and switches an SMTP key off after 90 days without one. It
+  writes to you a week before. To switch the key on again, select it under **SMTP & API** and
+  press **Activate SMTP key**.
 
 ## If you are far from the US
 
@@ -94,5 +136,9 @@ Any host with Python 3.11 or newer and a PostgreSQL database will do.
 | `DATABASE_URL` | The address of the database |
 | `STORAGE` | `database`, if the host starts with an empty disk after every deploy |
 | `STORAGE_DIR` | Only for a host with a disk that lasts: a folder on it |
+| `APP_URL` | Only for password emails: the address of the site, as in `https://jobs.example.com` |
+
+Some free plans block the ports for email, 465 and 587. There you need a mail provider that
+offers another one.
 
 Next: [Endpoints](endpoints.md)

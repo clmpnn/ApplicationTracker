@@ -16,15 +16,20 @@ from tests.helpers import PDF, add_draft, upload
 ACCOUNT = {"email": "user@example.com", "password": PASSWORD}
 
 
-def test_every_route_but_sign_up_and_login_needs_a_login(user, visitor):
+def test_every_route_that_is_not_for_visitors_needs_a_login(user, visitor):
     """Goes through the routes the app really has, so a new one cannot be forgotten."""
     upload(user)
     add_draft(user)
     paths = app.openapi()["paths"]
     routes = [(method, path) for path, item in paths.items() for method in item]
-    public = {("post", "/auth/signup"), ("post", "/auth/login")}
+    public = {
+        ("post", "/auth/signup"),
+        ("post", "/auth/login"),
+        ("post", "/auth/forgot-password"),
+        ("post", "/auth/reset-password"),
+    }
     assert public < set(routes)
-    assert len(routes) == 11
+    assert len(routes) == 13
 
     for method, path in set(routes) - public:
         path = path.format(resume_id=1, job_id=1)

@@ -71,6 +71,44 @@ when the project was moved without the folder `storage`, when `STORAGE_DIR` was 
 or when only the database was restored from a backup. Put the folder back. The log of the
 app names the file it was looking for.
 
+## I forgot my password
+
+Press **Forgot your password?** on the sign-in page and enter your email address. You get a
+link to choose a new one. It works once, for one hour. The new password signs you out
+everywhere. This is also the way to change a password that you still know.
+
+On your own machine, the email is not sent. It appears in the terminal where the app runs.
+
+## The password email does not arrive
+
+- Look in the spam folder.
+- Check the address. The page gives the same answer for an address without an account.
+- Wait five minutes before you ask again. Until then, no second email is sent.
+
+The rest is for the owner of the site.
+
+**If the page says that the link is on its way**, look in Brevo under **Transactional >
+Logs**. "The sender you used is not valid" means that `MAIL_FROM` is not one of the senders
+that you verified there. The login of Brevo cannot be the sender.
+
+**If the page says that the email could not be sent**, Brevo did not take it. **Logs** in
+Vercel shows why:
+
+| In the log | What to do |
+| --- | --- |
+| Authentication failed | Compare `SMTP_USER` and `SMTP_PASSWORD` with [the guide](deploy.md#4-turn-on-password-emails-optional). If they are right, the key may be switched off. [This happens](deploy.md#what-the-free-plans-allow) after 90 days without an email. |
+| Unauthorized IP address | In Brevo, go to **Settings > Security > Authorized IPs** and press **Deactivate for SMTP**. Vercel sends from changing IP addresses, so they cannot be on a list. |
+| Your SMTP account is not yet activated | Brevo checks new accounts first. Ask its support to activate yours. |
+
+## The sign-in page has no "Forgot your password?"
+
+The site has no mail account yet. [Add one](deploy.md#4-turn-on-password-emails-optional).
+
+If `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` are all set already, redeploy, because
+settings only count from the next deploy on. If the link is still missing after that, the app
+does not know its own address. Add it as `APP_URL`, for example `https://jobs.example.com`,
+and redeploy.
+
 ## Signing in brings me back to the sign-in page
 
 The browser is refusing the login cookie. This happens when `COOKIE_SECURE` is on and

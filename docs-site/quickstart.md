@@ -47,6 +47,9 @@ Open <http://localhost:8000> and sign up. Upload a resume under **Resumes**, pre
 **Add a job** under **Open jobs**, and fill in the form. **Mark applied** turns the
 draft into a receipt.
 
+The app sends no email on your own machine. If you press **Forgot your password?**, the
+email with the link appears in the terminal where the app runs.
+
 ## Try the rule from a terminal
 
 With the app running, open a second terminal in a folder that has a PDF called

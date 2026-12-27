@@ -26,6 +26,12 @@ class Conflict(AppError):
     status_code = 409
 
 
+class Unavailable(AppError):
+    """Something outside the app did not work, such as the mail server."""
+
+    status_code = 503
+
+
 class FileMissing(AppError):
     """The database knows the file, but the storage folder does not have it."""
 

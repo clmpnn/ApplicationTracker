@@ -1,6 +1,6 @@
 # Test cases
 
-Ten checks to do by hand in a browser. They cover what a person sees. The rules behind
+Twelve checks to do by hand in a browser. They cover what a person sees. The rules behind
 them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>. Use a new account for
@@ -21,6 +21,8 @@ have 4 MB and not 5 MB, so the message in TC-08 says 4 MB there.
 | [TC-08](#tc-08-upload-files-that-are-not-resumes) | Upload files that are not resumes | Bad input |
 | [TC-09](#tc-09-change-a-receipt-from-an-old-tab) | Change a receipt from an old tab | Boundary |
 | [TC-10](#tc-10-open-someone-elses-job-and-resume) | Open someone else's job and resume | Bad input |
+| [TC-11](#tc-11-replace-a-forgotten-password) | Replace a forgotten password | Happy path |
+| [TC-12](#tc-12-use-a-password-link-twice) | Use a password link twice | Boundary |
 
 ## TC-01 Upload a resume and get it back
 
@@ -184,3 +186,42 @@ have 4 MB and not 5 MB, so the message in TC-08 says 4 MB there.
    - The page is the same, so nobody can find out which jobs exist.
 4. Press **Go to your open jobs**, then **Sign out**. Open the address of the job again.
    - The sign-in page appears.
+
+## TC-11 Replace a forgotten password
+
+**Type:** Happy path
+
+**You need:** an applied job, and a view of the terminal where the app runs. On your own
+machine, emails are shown there. On a live site, look in the mailbox of your account.
+
+1. Press **Sign out**, then **Forgot your password?** Enter the email address of your account
+   and press **Send link**.
+   - The page says where the link is now, if this address has an account.
+   - The terminal shows an email to your address, with a link.
+2. Open the link.
+   - The page names your email address and asks for a new password.
+3. Enter `short` and press **Save password**.
+   - The field says "Enter a password of 8 to 128 characters."
+4. Enter a new password and press **Save password**.
+   - The sign-in page says "Password changed. Sign in with the new one."
+5. Try to sign in with the old password.
+   - The page says "Wrong email or password."
+6. Sign in with the new password.
+   - The job is still in the list.
+
+## TC-12 Use a password link twice
+
+**Type:** Boundary
+
+**You need:** a link that has been used, from TC-11. Begin signed out.
+
+1. Open the link again.
+   - The page says "This link is too old or was already used. Ask for a new one." The form
+     to ask for one is right below.
+2. Enter an address that has no account and press **Send link**.
+   - The page says the same as in TC-11, but the terminal shows no email.
+3. Enter the address of your account and press **Send link**, less than five minutes after
+   the email in TC-11.
+   - The page says the same again. The terminal still shows no email.
+4. Sign in with the password from TC-11.
+   - It works.

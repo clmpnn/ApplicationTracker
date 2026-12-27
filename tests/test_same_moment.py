@@ -1,18 +1,22 @@
 """Two requests at the same moment. Whatever comes first, the rules hold."""
 
 from collections.abc import Callable
+from functools import partial
 from threading import Barrier, Thread
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from app import recovery
 from app.main import app
+from app.models import User
 from tests.helpers import (
     JOB,
     add_draft,
     get_job,
     move,
     new_link,
+    reset,
     stored_files,
     upload,
 )
@@ -93,3 +97,35 @@ def test_only_one_of_two_moves_goes_through(user, db):
         answers = together(user, *[lambda c, i=job_id: move(c, i, "applied")] * 2)
 
         assert sorted(answer.status_code for answer in answers) == [200, 409]
+
+
+def test_a_link_cannot_be_used_twice(user, visitor, db):
+    for number in range(ROUNDS):
+        account = db.get(User, 1, populate_existing=True)
+        token = recovery.make_link(account).partition("token=")[2]
+        passwords = [f"password {number}{letter}" for letter in "ab"]
+
+        answers = together(
+            visitor,
+            *[partial(reset, token=token, password=password) for password in passwords],
+        )
+
+        assert sorted(answer.status_code for answer in answers) == [204, 403]
+        for password, answer in zip(passwords, answers, strict=True):
+            login = {"email": "user@example.com", "password": password}
+            works = visitor.post("/auth/login", json=login).status_code == 200
+            assert works is (answer.status_code == 204)
+
+
+def test_many_requests_for_a_link_send_one_email(user, visitor, monkeypatch):
+    sent = []
+    monkeypatch.setattr(recovery.mail, "send", lambda *email: sent.append(email))
+    monkeypatch.setattr(type(recovery.settings), "is_local", True)
+    body = {"email": "user@example.com"}
+
+    answers = together(
+        visitor, *[lambda c: c.post("/auth/forgot-password", json=body)] * 8
+    )
+
+    assert [answer.status_code for answer in answers] == [202] * 8
+    assert len(sent) == 1
