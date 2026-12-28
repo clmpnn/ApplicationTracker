@@ -1,5 +1,7 @@
 # Application Tracker
 
+[![Tests](https://github.com/clmpnn/ApplicationTracker/actions/workflows/tests.yml/badge.svg)](https://github.com/clmpnn/ApplicationTracker/actions/workflows/tests.yml)
+
 A private log of the jobs one person applied to. Save a job as a draft, attach the resume
 you send, and mark it applied. From then on the job is a receipt: it keeps the company,
 the role, the link and the exact file, as they were when you sent them.
@@ -95,7 +97,7 @@ pytest
 
 The tests use a real PostgreSQL, because part of the rules lives there. They drop and
 recreate their own database, `tracker_test`, keep their files in a temporary folder, and
-never touch your data.
+never touch your data. GitHub Actions runs all of them on every push.
 
 [`tests/test_required.py`](tests/test_required.py) holds the fifteen behaviours the app
 was specified with, in order. The other files cover what could break them: two changes at
