@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
-from app import auth, jobs, recovery, resumes
+from app import auth, demo, jobs, recovery, resumes
 from app.auth import CurrentUser, MaybeUser
 from app.config import settings
 from app.db import Db
@@ -218,6 +218,15 @@ def log_in(request: Request, form: FormFields, db: Db) -> Response:
         except NotSignedIn as error:
             errors, status_code = {"password": error.detail}, error.status_code
     return show_log_in(request, status_code, form=form, errors=errors)
+
+
+@router.post("/demo")
+def try_the_demo(request: Request, db: Db) -> Response:
+    auth.sign_in(request, demo.start_demo(db))
+    notice = (
+        "This demo is yours alone, so change anything you like. It is gone in a day."
+    )
+    return redirect("/open", request, notice)
 
 
 # --- Forgot password ---

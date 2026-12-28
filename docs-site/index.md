@@ -4,6 +4,10 @@ Application Tracker is a private log of the jobs one person applied to. It has o
 rule: once a job is marked applied, it is a frozen receipt of what was sent. There is
 no limit on how many jobs you can save.
 
+To look around first, open the
+[live app](https://application-tracker-five-swart.vercel.app) and press **Try the demo**.
+It needs no sign-up.
+
 - [Quickstart](quickstart.md): run the app on your own machine
 - [Put it online](deploy.md): a site of your own, for free, in about five minutes
 - [Endpoints](endpoints.md): every API route, with a real request and response

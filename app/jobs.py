@@ -116,7 +116,7 @@ def change_status(job: Job, to_status: JobStatus) -> StatusEvent:
         raise Conflict(f"This job is {job.status}, so it cannot become {to_status}.")
     if to_status == JobStatus.APPLIED:
         check_receipt(job)
-        job.applied_at = func.now()  # the only place that sets it
+        job.applied_at = func.now()  # only here, and for the samples in demo.py
     event = StatusEvent(
         job=job, user_id=job.user_id, from_status=job.status, to_status=to_status
     )

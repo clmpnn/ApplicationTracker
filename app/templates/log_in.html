@@ -6,10 +6,16 @@
 {% block main %}
 <h1>Sign in</h1>
 <p class="lead">Your private receipts of every job you applied to.</p>
+{% if can_sign_up %}
+<form class="demo" method="post" action="/demo">
+  <button>Try the demo</button>
+  <p class="hint">With made-up jobs, and without signing up. You get a copy of your own.</p>
+</form>
+{% endif %}
 <form class="stack" method="post" action="/login" novalidate>
   {{ field("email", "Email", form, errors, type="email", autocomplete="username", focus=not errors) }}
   {{ field("password", "Password", form, errors, type="password", autocomplete="current-password") }}
-  <button>Sign in</button>
+  <button{% if can_sign_up %} class="second"{% endif %}>Sign in</button>
 </form>
 {% if can_reset %}
 <p><a href="/forgot-password">Forgot your password?</a></p>

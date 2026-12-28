@@ -33,9 +33,10 @@ forgotten password goes there.
 
 Anyone who finds the address can create an account. They get an
 empty log of their own and never see yours, but their files take up space in your
-database.
+database. The sign-in page also offers a demo with made-up jobs. Every visitor gets one of
+their own, and it is deleted after a day.
 
-To stop that, create your own account first. Then go to **Settings > Environment
+To stop both, create your own account first. Then go to **Settings > Environment
 Variables** and add `SIGN_UP` with the value `closed`. Settings only count from the next
 deploy on, so open **Deployments** and choose **Redeploy** for the newest one.
 

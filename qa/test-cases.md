@@ -1,6 +1,6 @@
 # Test cases
 
-Twelve checks to do by hand in a browser. They cover what a person sees. The rules behind
+Thirteen checks to do by hand in a browser. They cover what a person sees. The rules behind
 them are also covered by the automated tests in `tests/`.
 
 **Before you start:** the app is running on <http://localhost:8000>. Use a new account for
@@ -23,6 +23,7 @@ have 4 MB and not 5 MB, so the message in TC-08 says 4 MB there.
 | [TC-10](#tc-10-open-someone-elses-job-and-resume) | Open someone else's job and resume | Bad input |
 | [TC-11](#tc-11-replace-a-forgotten-password) | Replace a forgotten password | Happy path |
 | [TC-12](#tc-12-use-a-password-link-twice) | Use a password link twice | Boundary |
+| [TC-13](#tc-13-look-around-in-the-demo) | Look around in the demo | Happy path |
 
 ## TC-01 Upload a resume and get it back
 
@@ -225,3 +226,17 @@ machine, emails are shown there. On a live site, look in the mailbox of your acc
    - The page says the same again. The terminal still shows no email.
 4. Sign in with the password from TC-11.
    - It works.
+
+## TC-13 Look around in the demo
+
+**Type:** Happy path. Begin signed out.
+
+1. Open the sign-in page and press **Try the demo**.
+   - Open jobs lists five jobs: two say "Not sent", and three have a stamp with an earlier
+     date. A notice says that this demo is yours alone.
+2. Press **View** next to Harbor Robotics, then **Close it**.
+   - The page says "Moved to History." The company, role, link and resume cannot be changed.
+3. Press **Download Sam_Sample_QA.pdf**.
+   - The browser saves a PDF. It says that it is a sample.
+4. In a private window, open the sign-in page and press **Try the demo**.
+   - Harbor Robotics is still among the open jobs there. The two demos are separate.
