@@ -2,22 +2,29 @@
 
 [![Tests](https://github.com/clmpnn/ApplicationTracker/actions/workflows/tests.yml/badge.svg)](https://github.com/clmpnn/ApplicationTracker/actions/workflows/tests.yml)
 
-A private log of the jobs one person applied to. Save a job as a draft, attach the resume
-you send, and mark it applied. From then on the job is a receipt: it keeps the company,
-the role, the link and the exact file, as they were when you sent them.
+Remembers exactly what you sent to every employer. Save a job as a draft, attach the resume
+you send, and mark it applied. From then on the job is a receipt: the company, the role, the
+link and the exact file stay as they were. The database locks them, so not even a bug in the
+app can change them.
 
-**There is no application cap.** No weekly limit, no daily limit, and no limit on how many
-jobs or resumes you save.
+**Live app:** https://application-tracker-five-swart.vercel.app. Press **Try the demo** to
+look around with made-up jobs, without signing up.
 
-**Live demo:** https://application-tracker-five-swart.vercel.app
+**Documentation:** [docs-site](docs-site/index.md), with
+[troubleshooting](docs-site/troubleshooting.md) sorted by the message you see on the screen.
 
-<!-- The screenshots use made-up sample data. -->
 <p>
   <img src="screenshots/open-jobs.png" alt="Open jobs: a list of six jobs. Two drafts say Not sent. Four others carry a violet stamp with the day they were sent. Each row has the company as a link, the role, the status and the resume.">
 </p>
 <p>
   <img src="screenshots/receipt.png" alt="An applied job: a sealed receipt stamped Sent, Dec 10, 2026, with the company, role, apply link and resume. Next to it are the status, the buttons They rejected it and Close it, and an editable note.">
 </p>
+
+If you have two minutes, these show the project best:
+
+- [The 15 behaviours the app must have](tests/test_required.py), each with a test
+- [How changes around the app are refused](tests/test_database.py), straight in PostgreSQL
+- [The rules for jobs](app/jobs.py), about 150 lines of Python
 
 ## The lock rule
 
@@ -33,6 +40,7 @@ An applied job is a frozen receipt of what was sent.
   to replied, and from either of them to rejected or closed.
 - **Jobs are never deleted.** Rejected and closed ones move to History and keep
   everything.
+- **There is no cap.** You can save as many jobs and resumes as you like.
 
 Nobody can read or change someone else's jobs or files. Trying fails with 403.
 
@@ -67,7 +75,7 @@ alembic upgrade head               # create the tables
 uvicorn app.main:app --reload      # start the app
 ```
 
-Open <http://localhost:8000> and sign up. If something does not work, look at
+Open <http://localhost:8000> and sign up, or press **Try the demo**. If something does not work, look at
 [Troubleshooting](docs-site/troubleshooting.md).
 
 ## Put it online
@@ -115,13 +123,14 @@ page shows.
 | `app/schemas.py` | Limits and messages for every field |
 | `app/config.py` | The settings, of which only the database is needed |
 | `app/auth.py` | Accounts and the login cookie |
+| `app/demo.py` | The demo with made-up jobs |
 | `app/recovery.py`, `app/mail.py` | The link for a forgotten password, and the email with it |
 | `app/api.py`, `app/pages.py` | The JSON API and the HTML pages |
 | `app/body_limit.py` | Stops an upload that is far too large |
 | `migrations/` | The Alembic migrations that create the tables and the triggers |
 | `vercel.json` | How Vercel builds the app: it updates the tables first |
 | [`docs-site/`](docs-site/index.md) | The documentation |
-| [`qa/`](qa/test-cases.md) | Twelve manual test cases and three example bug reports |
+| [`qa/`](qa/test-cases.md) | Thirteen manual test cases and three example bug reports |
 
 The font is Instrument Sans. Its license is in `app/static/fonts/OFL.txt`.
 
@@ -148,6 +157,8 @@ The font is Instrument Sans. Its license is in `app/static/fonts/OFL.txt`.
   once. After one hour it ends in any case. This is the only email the app sends.
 - **The checks on a file are not a virus scan.** They only look at its ending, first bytes
   and size. This is why the app never opens a file, and only ever sends it as a download.
+- **Every demo is a real account of its own.** It follows the same rules as any other, so
+  there is no second version of the app to keep in step. It is deleted after a day.
 - **Changes to one account take turns.** Every request that changes something locks the
   account first. An edit cannot slip into a job in the moment it is marked applied.
 - **The pages work without JavaScript.** A small script shows days in your time zone,
