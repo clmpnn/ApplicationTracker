@@ -1,6 +1,7 @@
 """Drafts, the lock on applied jobs, and the moves from one status to the next."""
 
 import json
+from datetime import datetime
 from itertools import product
 
 import pytest
@@ -65,7 +66,7 @@ def test_applied_at_is_the_time_of_the_event(user, db):
 
     event = db.execute(text("SELECT created_at FROM status_events")).scalar_one()
 
-    assert job["applied_at"] == event.isoformat().replace("+00:00", "Z")
+    assert datetime.fromisoformat(job["applied_at"]) == event
 
 
 def test_both_missing_parts_are_named(user):
