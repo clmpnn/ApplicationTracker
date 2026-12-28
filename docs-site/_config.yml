@@ -1,0 +1,5 @@
+title: Application Tracker
+description: A private log of the jobs you applied to, with a locked record of what you sent.
+theme: jekyll-theme-primer
+url: https://clmpnn.github.io
+baseurl: /ApplicationTracker
