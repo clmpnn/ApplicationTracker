@@ -197,6 +197,7 @@ def show_log_in(
         errors=errors,
         can_sign_up=settings.sign_up == "open",
         can_reset=settings.can_send_mail,
+        site_url=settings.app_url,
     )
 
 

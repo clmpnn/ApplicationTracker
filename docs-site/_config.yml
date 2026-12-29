@@ -3,3 +3,14 @@ description: A private log of the jobs you applied to, with a locked record of w
 theme: jekyll-theme-primer
 url: https://clmpnn.github.io
 baseurl: /ApplicationTracker
+
+# The picture that LinkedIn, Slack and others show next to a link to these pages
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /pictures/preview.png
+        width: 1200
+        height: 630
+        alt: "Remembers exactly what you sent. A violet stamp says: Sent, Dec 22, 2026."

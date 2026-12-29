@@ -41,9 +41,10 @@ class Settings(BaseSettings):
     smtp_host: str = "smtp-relay.brevo.com"
     smtp_port: int = 465
 
-    # Where those links lead. It is never taken from a request, because then a visitor
-    # could make the app send out links to another website. Vercel and Render set the
-    # other two by themselves.
+    # Where those links lead, and where other sites find the picture for a link to the
+    # app. It is never taken from a request, because then a visitor could make the app
+    # send out links to another website. Vercel and Render set the other two by
+    # themselves.
     app_url: str = Field(
         default="",
         validation_alias=AliasChoices(

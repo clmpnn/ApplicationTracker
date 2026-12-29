@@ -1,5 +1,7 @@
 """The demo: a real account with made-up jobs, for one visitor and one day."""
 
+import re
+
 import pytest
 from sqlalchemy import func, select, text
 
@@ -24,8 +26,17 @@ def jobs(client, view="open"):
     return client.get("/jobs", params={"view": view}).json()
 
 
-def test_the_sign_in_page_offers_the_demo(visitor):
-    assert 'method="post" action="/demo"' in visitor.get("/login").text
+def test_the_sign_in_page_offers_the_demo(visitor, monkeypatch):
+    """So does the preview that LinkedIn and others make of a link to the app."""
+    monkeypatch.setattr(settings, "app_url", "https://jobs.example")
+    page = visitor.get("/login").text
+    preview = dict(re.findall(r'property="og:(\w+)" content="([^"]+)"', page))
+    site, picture = preview["image"].split("/static/")
+
+    assert 'method="post" action="/demo"' in page
+    assert "Try the demo" in preview["description"]
+    assert site == "https://jobs.example"
+    assert visitor.get(f"/static/{picture}").headers["content-type"] == "image/png"
 
 
 def test_the_demo_shows_every_kind_of_job(guest):
