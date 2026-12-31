@@ -10,8 +10,9 @@ app can change them.
 **Live app:** https://application-tracker-five-swart.vercel.app. Press **Try the demo** to
 look around with made-up jobs, without signing up.
 
-**Documentation:** [docs-site](docs-site/index.md), with
-[troubleshooting](docs-site/troubleshooting.md) sorted by the message you see on the screen.
+**Documentation:** https://clmpnn.github.io/ApplicationTracker/, with
+[troubleshooting](https://clmpnn.github.io/ApplicationTracker/troubleshooting.html) sorted
+by the message you see on the screen.
 
 <p>
   <img src="screenshots/open-jobs.png" alt="Open jobs: a list of six jobs. Two drafts say Not sent. Four others carry a violet stamp with the day they were sent. Each row has the company as a link, the role, the status and the resume.">
